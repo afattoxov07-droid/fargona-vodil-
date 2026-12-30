@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Farg'ona – Vodil 3D Bus Simulator (Google Maps Yo'nalishi)</title>
+  <title>Farg'ona Vokzal – Vodil – Tamojni 3D Bus Simulator</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; }
     body { overflow: hidden; background: #090d16; font-family: system-ui, -apple-system, sans-serif; color: #fff; }
@@ -15,26 +15,22 @@
       pointer-events: none; z-index: 10; gap: 8px; flex-wrap: wrap;
     }
     .panel {
-      background: rgba(15, 23, 42, 0.84); border: 1px solid rgba(255,255,255,0.18);
+      background: rgba(15, 23, 42, 0.85); border: 1px solid rgba(255,255,255,0.18);
       backdrop-filter: blur(8px); border-radius: 10px; padding: 7px 12px; font-size: 12px; font-weight: 600;
     }
     .panel strong { color: #38bdf8; }
 
-    .minimap-wrap {
-      display: flex; flex-direction: column; align-items: flex-end; gap: 5px;
-    }
     #miniMapCanvas {
       background: rgba(15, 23, 42, 0.88);
       border: 1.5px solid rgba(56, 189, 248, 0.55);
-      border-radius: 12px;
-      width: 170px; height: 170px;
+      border-radius: 12px; width: 165px; height: 165px;
       box-shadow: 0 6px 18px rgba(0,0,0,0.45);
     }
 
     .toast {
       position: fixed; top: 82px; left: 50%; transform: translateX(-50%);
       background: rgba(2, 132, 199, 0.94); padding: 7px 16px; border-radius: 20px;
-      font-size: 13px; font-weight: 700; opacity: 0; transition: 0.2s; pointer-events: none; z-index: 30;
+      font-size: 13px; font-weight: 700; opacity: 0; transition: 0.2s; pointer-events: none; z-index: 30; text-align: center;
     }
     .toast.show { opacity: 1; }
     .toast.fine { background: rgba(220, 38, 38, 0.95); }
@@ -78,13 +74,11 @@
 
 <div class="top-hud">
   <div style="display:flex; flex-direction:column; gap:6px;">
-    <div class="panel">💰 <strong id="moneyVal">0 so'm</strong> | 👥 <strong id="paxVal">0/40</strong> | 🚫 <strong id="fineVal" style="color:#f87171">0</strong></div>
-    <div class="panel">Hudud: <strong id="regionVal">Farg'ona</strong> | Limit: <strong id="limitVal">60</strong> | <strong id="kmVal">0.00 / 25.0 km</strong></div>
-    <div class="panel" id="nextStop">Keyingi bekat: Farg'ona #1</div>
+    <div class="panel">💰 <strong id="moneyVal">0 so'm</strong> | 👥 <strong id="paxVal">0/40</strong> | 🚫 Jarima: <strong id="fineVal" style="color:#f87171">0</strong></div>
+    <div class="panel">Hudud: <strong id="regionVal">Farg'ona Vokzal</strong> | Polosa: <strong id="laneVal">3</strong> | Limit: <strong id="limitVal">60</strong> | 🚦 <strong id="lightVal">---</strong></div>
+    <div class="panel" id="nextStop">Keyingi bekat: Farg'ona Vokzal #1 | <strong id="kmVal">0.00 / 25.0 km</strong></div>
   </div>
-  <div class="minimap-wrap">
-    <canvas id="miniMapCanvas" width="170" height="170"></canvas>
-  </div>
+  <canvas id="miniMapCanvas" width="165" height="165"></canvas>
 </div>
 
 <div class="toast" id="toast"></div>
@@ -130,21 +124,20 @@
 
 <script src="https://unpkg.com/three@0.160.0/build/three.min.js"></script>
 <script>
-// === 1. FARG'ONA -> VODIL -> TAMOJNI (25 KM) REAL YO'NALISH NUQTALARI ===
-// Google Maps'dagi shimol -> janub va janubi-g'arbga egilgan marshrut shakli
+// === 1. FARG'ONA VOKZAL -> VODIL -> TAMOJNI (25 KM) ===
+const LEG = 25000;
 const WAYPOINTS = [
-  { name: "Farg'ona",       t: 0.00,  pos: 0,     limit: 60, x: 0,    y: 0,  z: 0 },
-  { name: "Mindonobod",     t: 0.15,  pos: 3800,  limit: 60, x: 140,  y: 2,  z: -600 },
-  { name: "O'rikzor",       t: 0.27,  pos: 6800,  limit: 60, x: 40,   y: 5,  z: -1250 },
-  { name: "Shohmardonobod", t: 0.39,  pos: 9800,  limit: 60, x: -160, y: 10, z: -1850 },
-  { name: "No'kat",         t: 0.53,  pos: 13200, limit: 60, x: -40,  y: 16, z: -2450 },
-  { name: "Yangichek",      t: 0.66,  pos: 16500, limit: 60, x: 150,  y: 22, z: -3050 },
-  { name: "Uzumzor",        t: 0.78,  pos: 19600, limit: 60, x: 40,   y: 30, z: -3650 },
-  { name: "Vodil",          t: 0.90,  pos: 22400, limit: 50, x: -120, y: 40, z: -4250 },
-  { name: "Tamojni",        t: 1.00,  pos: 25000, limit: 40, x: -240, y: 48, z: -4800 }
+  { name: "Farg'ona Vokzal", pos: 0,     lanes: 3, limit: 60, x: 0,    y: 0,  z: 0 },
+  { name: "Mindonobod",      pos: 3800,  lanes: 3, limit: 60, x: 140,  y: 2,  z: -600 },
+  { name: "O'rikzor",        pos: 6800,  lanes: 2, limit: 60, x: 40,   y: 5,  z: -1250 },
+  { name: "Shohmardonobod",  pos: 9800,  lanes: 2, limit: 60, x: -160, y: 10, z: -1850 },
+  { name: "No'kat",          pos: 13200, lanes: 2, limit: 60, x: -40,  y: 16, z: -2450 },
+  { name: "Yangichek",       pos: 16500, lanes: 2, limit: 60, x: 150,  y: 22, z: -3050 },
+  { name: "Uzumzor",         pos: 19600, lanes: 2, limit: 60, x: 40,   y: 30, z: -3650 },
+  { name: "Vodil",           pos: 22400, lanes: 2, limit: 50, x: -120, y: 40, z: -4250 },
+  { name: "Tamojni",         pos: 25000, lanes: 2, limit: 40, x: -240, y: 48, z: -4800 }
 ];
 
-const LEG = 25000; // Real 25 km hisoblagich
 const STOPS = [];
 for (let i = 0; i < WAYPOINTS.length - 1; i++) {
   const s = WAYPOINTS[i].pos, e = WAYPOINTS[i+1].pos, step = (e - s) / 10;
@@ -154,12 +147,33 @@ for (let i = 0; i < WAYPOINTS.length - 1; i++) {
 }
 
 const HITCHHIKERS = [];
-for (let p = 240; p < LEG - 200; p += 480) {
-  HITCHHIKERS.push({ pos: p, count: 1 + (p % 2), picked: false });
-}
+for (let p = 240; p < LEG - 200; p += 480) HITCHHIKERS.push({ pos: p, count: 1 + (p % 2), picked: false });
+
+const TRAFFIC_LIGHTS = [
+  { pos: 900, cycle: 16, fined: false },
+  { pos: 4200, cycle: 18, fined: false },
+  { pos: 7500, cycle: 16, fined: false },
+  { pos: 11000, cycle: 18, fined: false },
+  { pos: 14500, cycle: 16, fined: false },
+  { pos: 18000, cycle: 18, fined: false },
+  { pos: 21500, cycle: 16, fined: false }
+];
+
+const RADARS = [
+  { pos: 2600, limit: 60, triggered: false },
+  { pos: 8800, limit: 60, triggered: false },
+  { pos: 15800, limit: 60, triggered: false },
+  { pos: 20500, limit: 50, triggered: false }
+];
+
+const GAI_POSTS = [
+  { pos: 1800, limit: 60, fined: false },
+  { pos: 10200, limit: 60, fined: false },
+  { pos: 22900, limit: 50, fined: false }
+];
 
 const state = {
-  distance: 0, laneOffset: 2.2, speed: 0, steer: 0, rpm: 650, time: 0,
+  distance: 0, laneOffset: 3.4, speed: 0, steer: 0, rpm: 650, time: 0,
   gear: "D", handbrake: true, doorOpen: false, lights: false, night: false,
   exteriorCam: false, pax: 0, money: 0, fines: 0,
   keys: {}, mGas: false, mBrake: false, mLeft: false, mRight: false
@@ -183,37 +197,34 @@ const sun = new THREE.DirectionalLight(0xfff5e0, 1.25);
 sun.position.set(120, 200, 80);
 scene.add(sun);
 
-// === 3. CATMULL-ROM SPLINE YO'L ===
+// === 3. YO'L (SHAHARDA 3 POLOSA, TASHQARIDA 2 POLOSA) ===
 const curvePts = WAYPOINTS.map(w => new THREE.Vector3(w.x, w.y, w.z));
 const roadCurve = new THREE.CatmullRomCurve3(curvePts);
 const ROAD_SEGMENTS = 650;
-const ROAD_WIDTH = 13;
 
-function buildCurvedRoad() {
-  const positions = [];
-  const uvs = [];
-  const indices = [];
+function getRoadWidthAtT(t) {
+  return t < 0.16 ? 18.0 : 12.6; // Farg'ona shahrida 3 polosa, tashqarida 2 polosa
+}
 
+function buildRoadMesh() {
+  const positions = [], uvs = [], indices = [];
   for (let i = 0; i <= ROAD_SEGMENTS; i++) {
     const t = i / ROAD_SEGMENTS;
     const p = roadCurve.getPointAt(t);
     const tangent = roadCurve.getTangentAt(t).normalize();
     const right = new THREE.Vector3().crossVectors(tangent, new THREE.Vector3(0, 1, 0)).normalize();
+    const halfW = getRoadWidthAtT(t) / 2;
 
-    const leftP = p.clone().addScaledVector(right, -ROAD_WIDTH / 2);
-    const rightP = p.clone().addScaledVector(right, ROAD_WIDTH / 2);
-
-    positions.push(leftP.x, leftP.y + 0.05, leftP.z);
-    positions.push(rightP.x, rightP.y + 0.05, rightP.z);
+    const l = p.clone().addScaledVector(right, -halfW);
+    const r = p.clone().addScaledVector(right, halfW);
+    positions.push(l.x, l.y + 0.05, l.z, r.x, r.y + 0.05, r.z);
     uvs.push(0, t * 240, 1, t * 240);
 
     if (i < ROAD_SEGMENTS) {
-      const base = i * 2;
-      indices.push(base, base + 1, base + 2);
-      indices.push(base + 1, base + 3, base + 2);
+      const b = i * 2;
+      indices.push(b, b + 1, b + 2, b + 1, b + 3, b + 2);
     }
   }
-
   const geo = new THREE.BufferGeometry();
   geo.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
   geo.setAttribute("uv", new THREE.Float32BufferAttribute(uvs, 2));
@@ -225,122 +236,159 @@ function buildCurvedRoad() {
   const g = cv.getContext("2d");
   g.fillStyle = "#2b303a"; g.fillRect(0, 0, 512, 512);
   g.fillStyle = "#f1f5f9";
-  g.fillRect(14, 0, 10, 512); g.fillRect(488, 0, 10, 512);
+  g.fillRect(10, 0, 10, 512); g.fillRect(492, 0, 10, 512);
   g.fillStyle = "#fbbf24";
   for (let y = 0; y < 512; y += 128) g.fillRect(252, y, 8, 70);
   const tex = new THREE.CanvasTexture(cv);
   tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
 
-  const mat = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.9, side: THREE.DoubleSide });
-  const mesh = new THREE.Mesh(geo, mat);
-  scene.add(mesh);
+  scene.add(new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ map: tex, roughness: 0.9, side: THREE.DoubleSide })));
 }
-buildCurvedRoad();
+buildRoadMesh();
 
-// Yer (yashil vodiy)
-const ground = new THREE.Mesh(
-  new THREE.PlaneGeometry(3000, 6500),
-  new THREE.MeshStandardMaterial({ color: 0x3b6e22, roughness: 1 })
-);
+const ground = new THREE.Mesh(new THREE.PlaneGeometry(3000, 6500), new THREE.MeshStandardMaterial({ color: 0x3b6e22, roughness: 1 }));
 ground.rotation.x = -Math.PI / 2;
 ground.position.set(0, -1, -2400);
 scene.add(ground);
 
-// === 4. YO'L BO'YIDAGI UYLAR, MAGAZINLAR VA CHINORLAR ===
+// === 4. FARG'ONA VOKZAL BINOSI (0 KM) ===
+const vokzalGroup = new THREE.Group();
+const vMain = new THREE.Mesh(new THREE.BoxGeometry(10, 7, 26), new THREE.MeshStandardMaterial({ color: 0xf1f5f9 }));
+vMain.position.set(16, 3.5, -14);
+const vRoof = new THREE.Mesh(new THREE.BoxGeometry(11.5, 1.2, 27.5), new THREE.MeshStandardMaterial({ color: 0x0284c7 }));
+vRoof.position.set(16, 7.6, -14);
+const vPlatform = new THREE.Mesh(new THREE.BoxGeometry(4, 0.4, 28), new THREE.MeshStandardMaterial({ color: 0x94a3b8 }));
+vPlatform.position.set(10.5, 0.2, -14);
+vokzalGroup.add(vMain, vRoof, vPlatform);
+scene.add(vokzalGroup);
+
+// === 5. SVETOFOR, RADAR VA GAI (YPX) MODELLARI ===
+const lightMeshes = [];
+TRAFFIC_LIGHTS.forEach(tl => {
+  const t = tl.pos / LEG;
+  const p = roadCurve.getPointAt(t);
+  const tangent = roadCurve.getTangentAt(t).normalize();
+  const right = new THREE.Vector3().crossVectors(tangent, new THREE.Vector3(0, 1, 0)).normalize();
+  const halfW = getRoadWidthAtT(t) / 2;
+  const sPos = p.clone().addScaledVector(right, halfW + 1.2);
+
+  const g = new THREE.Group();
+  const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.18, 6, 8), new THREE.MeshStandardMaterial({ color: 0x1e293b }));
+  pole.position.y = 3;
+  const box = new THREE.Mesh(new THREE.BoxGeometry(0.8, 2.2, 0.6), new THREE.MeshStandardMaterial({ color: 0x0f172a }));
+  box.position.y = 6.2;
+
+  const rLamp = new THREE.Mesh(new THREE.SphereGeometry(0.26, 8, 8), new THREE.MeshBasicMaterial({ color: 0x334155 })); rLamp.position.set(0, 6.85, 0.25);
+  const yLamp = new THREE.Mesh(new THREE.SphereGeometry(0.26, 8, 8), new THREE.MeshBasicMaterial({ color: 0x334155 })); yLamp.position.set(0, 6.2, 0.25);
+  const gLamp = new THREE.Mesh(new THREE.SphereGeometry(0.26, 8, 8), new THREE.MeshBasicMaterial({ color: 0x334155 })); gLamp.position.set(0, 5.55, 0.25);
+
+  g.add(pole, box, rLamp, yLamp, gLamp);
+  g.position.copy(sPos);
+  g.lookAt(sPos.clone().addScaledVector(tangent, -10));
+  scene.add(g);
+  lightMeshes.push({ tl, rLamp, yLamp, gLamp });
+});
+
+RADARS.forEach(r => {
+  const t = r.pos / LEG;
+  const p = roadCurve.getPointAt(t);
+  const right = new THREE.Vector3().crossVectors(roadCurve.getTangentAt(t).normalize(), new THREE.Vector3(0, 1, 0)).normalize();
+  const rPos = p.clone().addScaledVector(right, getRoadWidthAtT(t)/2 + 1.5);
+  const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.12, 5.2, 6), new THREE.MeshStandardMaterial({ color: 0x64748b }));
+  pole.position.set(rPos.x, rPos.y + 2.6, rPos.z);
+  const cam = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.45, 0.9), new THREE.MeshStandardMaterial({ color: 0x0f172a }));
+  cam.position.set(rPos.x, rPos.y + 5.2, rPos.z);
+  scene.add(pole, cam);
+});
+
+GAI_POSTS.forEach(gp => {
+  const t = gp.pos / LEG;
+  const p = roadCurve.getPointAt(t);
+  const right = new THREE.Vector3().crossVectors(roadCurve.getTangentAt(t).normalize(), new THREE.Vector3(0, 1, 0)).normalize();
+  const pos = p.clone().addScaledVector(right, getRoadWidthAtT(t)/2 + 1.8);
+
+  const officer = new THREE.Group();
+  const body = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.85, 0.35), new THREE.MeshStandardMaterial({ color: 0x84cc16 })); // YPX jiletka
+  body.position.y = 1.15;
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.22, 8, 8), new THREE.MeshStandardMaterial({ color: 0xfde68a }));
+  head.position.y = 1.78;
+  const baton = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.6, 6), new THREE.MeshBasicMaterial({ color: 0xffffff }));
+  baton.position.set(-0.4, 1.3, 0); baton.rotation.z = 0.7;
+  officer.add(body, head, baton);
+  officer.position.copy(pos);
+  scene.add(officer);
+});
+
+// Chinorlar va uylar
 const trunkGeo = new THREE.CylinderGeometry(0.18, 0.25, 3, 6);
 const trunkMat = new THREE.MeshStandardMaterial({ color: 0x5c3a21 });
 const leafGeo = new THREE.DodecahedronGeometry(1.7);
 const leafMat = new THREE.MeshStandardMaterial({ color: 0x1f6b2e });
-const houseMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0 });
-const shopMat = new THREE.MeshStandardMaterial({ color: 0x0284c7 });
-const roofMat = new THREE.MeshStandardMaterial({ color: 0x7f1d1d });
-
-for (let i = 0; i < 160; i++) {
-  const t = i / 160;
+for (let i = 0; i < 150; i++) {
+  const t = i / 150;
   const p = roadCurve.getPointAt(t);
-  const tangent = roadCurve.getTangentAt(t).normalize();
-  const right = new THREE.Vector3().crossVectors(tangent, new THREE.Vector3(0, 1, 0)).normalize();
+  const right = new THREE.Vector3().crossVectors(roadCurve.getTangentAt(t).normalize(), new THREE.Vector3(0, 1, 0)).normalize();
   const side = (i % 2 === 0) ? -1 : 1;
-
-  const treePos = p.clone().addScaledVector(right, side * 9.5);
+  const treePos = p.clone().addScaledVector(right, side * (getRoadWidthAtT(t)/2 + 3.2));
   const tr = new THREE.Mesh(trunkGeo, trunkMat); tr.position.set(treePos.x, treePos.y + 1.5, treePos.z);
   const lf = new THREE.Mesh(leafGeo, leafMat); lf.position.set(treePos.x, treePos.y + 4, treePos.z);
   scene.add(tr, lf);
-
-  if (i % 3 === 0) {
-    const isShop = i % 9 === 0;
-    const bPos = p.clone().addScaledVector(right, side * 16.5);
-    const bh = isShop ? 4.4 : 3.6;
-    const hm = new THREE.Mesh(new THREE.BoxGeometry(6, bh, 6), isShop ? shopMat : houseMat);
-    hm.position.set(bPos.x, bPos.y + bh / 2, bPos.z);
-    const rm = new THREE.Mesh(new THREE.ConeGeometry(4.6, 2, 4), roofMat);
-    rm.position.set(bPos.x, bPos.y + bh + 1, bPos.z);
-    rm.rotation.y = Math.PI / 4;
-    scene.add(hm, rm);
-  }
 }
 
-// === 5. HAQIQIY 3D G'ILDIRAK VA AVTOMOSHINALAR ===
-const tireMat = new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.9 });
-const rimMat = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, metalness: 0.7, roughness: 0.25 });
+// === 6. HAQIQIY 3D AVTOMOSHINALAR VA AVTOBUS ===
+const tireMat = new THREE.MeshStandardMaterial({ color: 0x111827 });
+const rimMat = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, metalness: 0.7 });
 const glassMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.85, roughness: 0.15, opacity: 0.88, transparent: true });
-const headLampMat = new THREE.MeshBasicMaterial({ color: 0xfef08a });
-const tailLampMat = new THREE.MeshBasicMaterial({ color: 0xef4444 });
 
-function createWheel(radius = 0.34, width = 0.24) {
+function createWheel(r = 0.34, w = 0.24) {
   const g = new THREE.Group();
-  const tire = new THREE.Mesh(new THREE.CylinderGeometry(radius, radius, width, 16), tireMat);
-  tire.rotation.z = Math.PI / 2;
-  const rim = new THREE.Mesh(new THREE.CylinderGeometry(radius * 0.6, radius * 0.6, width + 0.02, 12), rimMat);
-  rim.rotation.z = Math.PI / 2;
-  g.add(tire, rim);
-  return g;
+  const tire = new THREE.Mesh(new THREE.CylinderGeometry(r, r, w, 14), tireMat); tire.rotation.z = Math.PI / 2;
+  const rim = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.6, r * 0.6, w + 0.02, 10), rimMat); rim.rotation.z = Math.PI / 2;
+  g.add(tire, rim); return g;
 }
 
-function createRealisticCar(type, colorHex) {
-  const car = new THREE.Group();
-  const bodyMat = new THREE.MeshStandardMaterial({ color: colorHex, metalness: 0.45, roughness: 0.3 });
+function createCar(type, colorHex) {
+  const g = new THREE.Group();
+  const mat = new THREE.MeshStandardMaterial({ color: colorHex, metalness: 0.45, roughness: 0.3 });
   const wheels = [];
   if (type === "sedan") {
-    const base = new THREE.Mesh(new THREE.BoxGeometry(1.9, 0.58, 4.4), bodyMat); base.position.set(0, 0.62, 0);
-    const cabin = new THREE.Mesh(new THREE.BoxGeometry(1.66, 0.55, 2.2), bodyMat); cabin.position.set(0, 1.15, -0.1);
-    const sideG = new THREE.Mesh(new THREE.BoxGeometry(1.7, 0.38, 1.85), glassMat); sideG.position.set(0, 1.14, -0.1);
-    car.add(base, cabin, sideG);
-    for (const [wx, wz] of [[-0.92, -1.3], [0.92, -1.3], [-0.92, 1.3], [0.92, 1.3]]) {
-      const w = createWheel(0.33, 0.22); w.position.set(wx, 0.33, wz); car.add(w); wheels.push(w);
+    const base = new THREE.Mesh(new THREE.BoxGeometry(1.9, 0.58, 4.4), mat); base.position.y = 0.62;
+    const cabin = new THREE.Mesh(new THREE.BoxGeometry(1.66, 0.55, 2.2), mat); cabin.position.set(0, 1.15, -0.1);
+    const gl = new THREE.Mesh(new THREE.BoxGeometry(1.7, 0.38, 1.85), glassMat); gl.position.set(0, 1.14, -0.1);
+    g.add(base, cabin, gl);
+    for (const [wx, wz] of [[-0.92,-1.3],[0.92,-1.3],[-0.92,1.3],[0.92,1.3]]) {
+      const w = createWheel(0.33, 0.22); w.position.set(wx, 0.33, wz); g.add(w); wheels.push(w);
     }
   } else {
-    const body = new THREE.Mesh(new THREE.BoxGeometry(1.65, 1.5, 3.6), bodyMat); body.position.set(0, 1.05, 0);
-    const sideGlass = new THREE.Mesh(new THREE.BoxGeometry(1.7, 0.52, 2.9), glassMat); sideGlass.position.set(0, 1.38, 0);
-    car.add(body, sideGlass);
-    for (const [wx, wz] of [[-0.8, -1.15], [0.8, -1.15], [-0.8, 1.15], [0.8, 1.15]]) {
-      const w = createWheel(0.28, 0.2); w.position.set(wx, 0.28, wz); car.add(w); wheels.push(w);
+    const body = new THREE.Mesh(new THREE.BoxGeometry(1.65, 1.5, 3.6), mat); body.position.y = 1.05;
+    const gl = new THREE.Mesh(new THREE.BoxGeometry(1.7, 0.52, 2.9), glassMat); gl.position.y = 1.38;
+    g.add(body, gl);
+    for (const [wx, wz] of [[-0.8,-1.15],[0.8,-1.15],[-0.8,1.15],[0.8,1.15]]) {
+      const w = createWheel(0.28, 0.2); w.position.set(wx, 0.28, wz); g.add(w); wheels.push(w);
     }
   }
-  return { group: car, wheels };
+  return { group: g, wheels };
 }
 
 // 3D Avtobus
 const busGroup = new THREE.Group();
 const busExterior = new THREE.Group();
 const busShell = new THREE.Mesh(new THREE.BoxGeometry(2.6, 2.75, 10.2), new THREE.MeshStandardMaterial({ color: 0xf8fafc, metalness: 0.3, roughness: 0.35 }));
-busShell.position.set(0, 1.85, 0);
+busShell.position.y = 1.85;
 const busStripe = new THREE.Mesh(new THREE.BoxGeometry(2.64, 0.45, 10.24), new THREE.MeshStandardMaterial({ color: 0x0284c7 }));
-busStripe.position.set(0, 1.15, 0);
-const busSideGlass = new THREE.Mesh(new THREE.BoxGeometry(2.66, 0.95, 8.8), glassMat);
-busSideGlass.position.set(0, 2.25, -0.1);
-busExterior.add(busShell, busStripe, busSideGlass);
+busStripe.position.y = 1.15;
+const busGlass = new THREE.Mesh(new THREE.BoxGeometry(2.66, 0.95, 8.8), glassMat);
+busGlass.position.set(0, 2.25, -0.1);
+busExterior.add(busShell, busStripe, busGlass);
 
 const busWheels = [];
-for (const [wx, wz] of [[-1.25, -3.1], [1.25, -3.1], [-1.25, 3.0], [1.25, 3.0]]) {
+for (const [wx, wz] of [[-1.25,-3.1],[1.25,-3.1],[-1.25,3.0],[1.25,3.0]]) {
   const w = createWheel(0.5, 0.34); w.position.set(wx, 0.5, wz); busExterior.add(w); busWheels.push(w);
 }
 busGroup.add(busExterior);
 
-const headLightL = new THREE.SpotLight(0xfff5cc, 0, 75, Math.PI / 5, 0.5);
-headLightL.position.set(-0.9, 1.2, -5.1); headLightL.target.position.set(-0.9, 0, -28);
-const headLightR = new THREE.SpotLight(0xfff5cc, 0, 75, Math.PI / 5, 0.5);
-headLightR.position.set(0.9, 1.2, -5.1); headLightR.target.position.set(0.9, 0, -28);
+const headLightL = new THREE.SpotLight(0xfff5cc, 0, 75, Math.PI / 5, 0.5); headLightL.position.set(-0.9, 1.2, -5.1); headLightL.target.position.set(-0.9, 0, -28);
+const headLightR = new THREE.SpotLight(0xfff5cc, 0, 75, Math.PI / 5, 0.5); headLightR.position.set(0.9, 1.2, -5.1); headLightR.target.position.set(0.9, 0, -28);
 busGroup.add(headLightL, headLightL.target, headLightR, headLightR.target);
 
 const wheelMesh = new THREE.Mesh(new THREE.TorusGeometry(0.28, 0.04, 8, 20), new THREE.MeshStandardMaterial({ color: 0x111827 }));
@@ -348,57 +396,53 @@ wheelMesh.position.set(-0.6, 1.45, -4.1); wheelMesh.rotation.x = -0.35;
 busGroup.add(wheelMesh);
 scene.add(busGroup);
 
-// AI mashinalar trassa bo'ylab
+// AI mashinalar (BIR-BIRINING ICHIDAN O'TMAYDI!)
 const aiCars = [];
-const carColors = [0xf8fafc, 0xdc2626, 0x0284c7, 0xeab308, 0x1e293b];
-for (let i = 0; i < 6; i++) {
-  const m = createRealisticCar(i % 2 === 0 ? "sedan" : "damas", carColors[i % carColors.length]);
+const carConfigs = [
+  { type: "sedan", color: 0xf8fafc, lane: 3.1, dir: 1, baseSpeed: 15, dist: 80 },
+  { type: "damas", color: 0xf1f5f9, lane: 3.1, dir: 1, baseSpeed: 11, dist: 160 },
+  { type: "sedan", color: 0xdc2626, lane: -3.1, dir: -1, baseSpeed: 16, dist: 450 },
+  { type: "sedan", color: 0x1e293b, lane: 3.1, dir: 1, baseSpeed: 13, dist: 280 },
+  { type: "damas", color: 0xeab308, lane: -3.1, dir: -1, baseSpeed: 12, dist: 720 },
+  { type: "sedan", color: 0x0284c7, lane: 3.1, dir: 1, baseSpeed: 18, dist: 420 }
+];
+for (const cfg of carConfigs) {
+  const m = createCar(cfg.type, cfg.color);
   scene.add(m.group);
-  aiCars.push({ ...m, t: 0.03 + i * 0.12, lane: i % 2 === 0 ? -2.9 : 2.9, speedT: (i % 2 === 0 ? -0.004 : 0.0035) });
+  aiCars.push({ ...m, ...cfg, curSpeed: cfg.baseSpeed });
 }
 
-// === 6. GOOGLE MAPS MINI-XARITA ===
-const mmCanvas = document.getElementById("miniMapCanvas");
-const mmCtx = mmCanvas.getContext("2d");
-function drawMiniMap(currentT) {
-  const w = mmCanvas.width, h = mmCanvas.height;
-  mmCtx.clearRect(0, 0, w, h);
+function getLightColor(tl) {
+  const t = state.time % tl.cycle;
+  if (t < tl.cycle * 0.45) return "RED";
+  if (t < tl.cycle * 0.53) return "YELLOW";
+  return "GREEN";
+}
 
-  // Koordinatalarni mini-xaritaga moslash
+// Mini-xarita
+const mmCtx = document.getElementById("miniMapCanvas").getContext("2d");
+function drawMiniMap(currentT) {
+  const w = 165, h = 165;
+  mmCtx.clearRect(0, 0, w, h);
   const toX = x => w/2 + (x / 520) * (w * 0.85);
   const toY = z => 16 + ((-z) / 4800) * (h - 32);
 
-  // Yo'l chizig'i
-  mmCtx.strokeStyle = "#38bdf8";
-  mmCtx.lineWidth = 4;
-  mmCtx.lineCap = "round";
-  mmCtx.beginPath();
+  mmCtx.strokeStyle = "#38bdf8"; mmCtx.lineWidth = 4; mmCtx.beginPath();
   for (let i = 0; i <= 80; i++) {
     const p = roadCurve.getPointAt(i / 80);
-    if (i === 0) mmCtx.moveTo(toX(p.x), toY(p.z));
-    else mmCtx.lineTo(toX(p.x), toY(p.z));
+    if (i === 0) mmCtx.moveTo(toX(p.x), toY(p.z)); else mmCtx.lineTo(toX(p.x), toY(p.z));
   }
   mmCtx.stroke();
 
-  // Hudud nuqtalari
   mmCtx.fillStyle = "#fbbf24";
-  WAYPOINTS.forEach(wp => {
-    mmCtx.beginPath();
-    mmCtx.arc(toX(wp.x), toY(wp.z), 3, 0, Math.PI * 2);
-    mmCtx.fill();
-  });
+  WAYPOINTS.forEach(wp => { mmCtx.beginPath(); mmCtx.arc(toX(wp.x), toY(wp.z), 3, 0, Math.PI * 2); mmCtx.fill(); });
 
-  // Avtobus nuqtasi
   const bp = roadCurve.getPointAt(currentT);
-  mmCtx.fillStyle = "#22c55e";
-  mmCtx.strokeStyle = "#fff";
-  mmCtx.lineWidth = 2;
-  mmCtx.beginPath();
-  mmCtx.arc(toX(bp.x), toY(bp.z), 6, 0, Math.PI * 2);
-  mmCtx.fill(); mmCtx.stroke();
+  mmCtx.fillStyle = "#22c55e"; mmCtx.strokeStyle = "#fff"; mmCtx.lineWidth = 2;
+  mmCtx.beginPath(); mmCtx.arc(toX(bp.x), toY(bp.z), 5.5, 0, Math.PI * 2); mmCtx.fill(); mmCtx.stroke();
 }
 
-// === 7. BOSHQARUV VA HODISALAR ===
+// Boshqaruv
 const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
 function playBeep(freq, dur, type = "sine", vol = 0.08) {
   if (audioCtx.state === "suspended") audioCtx.resume();
@@ -438,17 +482,17 @@ function toggleDoor() {
   playBeep(175, 0.25, "sine", 0.12);
   if (!state.doorOpen) return;
   for (const s of STOPS) {
-    if (Math.abs(state.distance - s.pos) <= 50 && !s.visited) {
+    if (Math.abs(state.distance - s.pos) <= 55 && !s.visited) {
       s.visited = true; const b = Math.min(40 - state.pax, s.waiting);
       state.pax += b; state.money += b * 4000;
       showToast(`${s.name}: +${b} yo'lovchi (+${(b*4000).toLocaleString()} so'm)`); return;
     }
   }
   for (const h of HITCHHIKERS) {
-    if (Math.abs(state.distance - h.pos) <= 40 && !h.picked) {
+    if (Math.abs(state.distance - h.pos) <= 45 && !h.picked) {
       h.picked = true; const b = Math.min(40 - state.pax, h.count);
       state.pax += b; state.money += b * 4000;
-      showToast(`✋ Yo'l chetidan +${b} yo'lovchi chiqdi!`); return;
+      showToast(`✋ Bekatsiz +${b} yo'lovchi chiqdi!`); return;
     }
   }
 }
@@ -476,12 +520,51 @@ window.addEventListener("resize", () => {
   camera.updateProjectionMatrix(); renderer.setSize(window.innerWidth, window.innerHeight);
 });
 
-// === 8. ASOSIY ANIMATSIYA SIKLI ===
 let lastT = performance.now();
 function animate(now) {
   const dt = Math.min(0.05, (now - lastT) / 1000);
   lastT = now; state.time += dt;
 
+  // Svetofor chiroqlarini yangilash
+  let nearLightText = "---";
+  for (const lm of lightMeshes) {
+    const col = getLightColor(lm.tl);
+    lm.rLamp.material.color.setHex(col === "RED" ? 0xef4444 : 0x334155);
+    lm.yLamp.material.color.setHex(col === "YELLOW" ? 0xfacc15 : 0x334155);
+    lm.gLamp.material.color.setHex(col === "GREEN" ? 0x22c55e : 0x334155);
+
+    const rel = lm.tl.pos - state.distance;
+    if (rel > -5 && rel < 130) nearLightText = col === "RED" ? "QIZIL" : (col === "YELLOW" ? "SARIQ" : "YASHIL");
+    if (!lm.tl.fined && rel < -2 && rel > -25 && col === "RED" && state.speed > 5) {
+      lm.tl.fined = true; state.fines++; state.money = Math.max(0, state.money - 25000);
+      playBeep(520, 0.3, "square", 0.12);
+      showToast("🚦 QIZIL SVETOFOR! Jarima -25,000 so'm", true);
+    }
+  }
+
+  // Radar va GAI jarimalari
+  for (const r of RADARS) {
+    if (!r.triggered && Math.abs(state.distance - r.pos) < 30) {
+      r.triggered = true;
+      if (state.speed > r.limit + 5) {
+        state.fines++; state.money = Math.max(0, state.money - 15000);
+        playBeep(620, 0.25, "square", 0.1);
+        showToast(`📸 RADAR! Limit ${r.limit} km/h (-15,000 so'm)`, true);
+      }
+    }
+  }
+  for (const gp of GAI_POSTS) {
+    if (!gp.fined && Math.abs(state.distance - gp.pos) < 35) {
+      gp.fined = true;
+      if (state.speed > gp.limit + 5) {
+        state.fines++; state.money = Math.max(0, state.money - 20000);
+        playBeep(480, 0.35, "sawtooth", 0.1);
+        showToast("👮 GAI (YPX) to'xtatdi! Tezlik oshirildi (-20,000 so'm)", true);
+      }
+    }
+  }
+
+  // Avtobus boshqaruvi (120 km/h gacha istalgan tezlik)
   const gas = state.keys["w"] || state.keys["arrowup"] || state.mGas;
   const brake = state.keys["s"] || state.keys["arrowdown"] || state.mBrake;
   const left = state.keys["a"] || state.keys["arrowleft"] || state.mLeft;
@@ -494,52 +577,100 @@ function animate(now) {
     state.speed *= Math.max(0, 1 - dt * 5);
     if (Math.abs(state.speed) < 0.2) state.speed = 0;
   } else if (gas) {
-    if (state.gear === "D") state.speed = Math.min(95, state.speed + dt * 16);
-    if (state.gear === "R") state.speed = Math.max(-25, state.speed - dt * 11);
+    if (state.gear === "D") state.speed = Math.min(120, state.speed + dt * 18);
+    if (state.gear === "R") state.speed = Math.max(-30, state.speed - dt * 12);
   } else if (brake) {
-    state.speed = state.speed > 0 ? Math.max(0, state.speed - dt * 32) : Math.min(0, state.speed + dt * 28);
+    state.speed = state.speed > 0 ? Math.max(0, state.speed - dt * 36) : Math.min(0, state.speed + dt * 30);
   } else {
-    state.speed *= Math.max(0, 1 - dt * 0.65);
+    state.speed *= Math.max(0, 1 - dt * 0.6);
+  }
+
+  // Oldindagi mashina bilan to'qnashuvni oldini olish (Avtobus)
+  let blocked = false;
+  for (const c of aiCars) {
+    const dz = c.dist - state.distance;
+    const dx = Math.abs(c.lane - state.laneOffset);
+    if (dz > 0 && dz < 9.5 && dx < 2.2) {
+      blocked = true;
+      break;
+    }
+  }
+  if (blocked && state.speed > 0) {
+    state.speed = 0;
+    showToast("💥 Oldinda mashina bor! To'xtang!", true);
   }
 
   state.distance = Math.max(0, Math.min(LEG, state.distance + (state.speed / 3.6) * dt));
-  state.laneOffset = Math.max(-4.5, Math.min(4.5, state.laneOffset + state.steer * (state.speed / 45) * dt * 2.6));
-
   const t = Math.min(0.999, state.distance / LEG);
+  const maxOffset = getRoadWidthAtT(t) / 2 - 1.6;
+  state.laneOffset = Math.max(-maxOffset, Math.min(maxOffset, state.laneOffset + state.steer * (state.speed / 45) * dt * 2.6));
+
   const posOnCurve = roadCurve.getPointAt(t);
   const tangent = roadCurve.getTangentAt(t).normalize();
   const rightVec = new THREE.Vector3().crossVectors(tangent, new THREE.Vector3(0, 1, 0)).normalize();
-
   const busWorldPos = posOnCurve.clone().addScaledVector(rightVec, state.laneOffset);
-  busGroup.position.copy(busWorldPos);
-  const lookTarget = posOnCurve.clone().addScaledVector(tangent, 12).addScaledVector(rightVec, state.laneOffset);
-  busGroup.lookAt(lookTarget);
-  busGroup.rotateY(Math.PI);
 
+  busGroup.position.copy(busWorldPos);
+  busGroup.lookAt(posOnCurve.clone().addScaledVector(tangent, 12).addScaledVector(rightVec, state.laneOffset));
+  busGroup.rotateY(Math.PI);
   busExterior.visible = state.exteriorCam;
   wheelMesh.rotation.z = -state.steer * 2.2;
   busWheels.forEach(w => { w.rotation.x -= (state.speed / 3.6) * dt * 1.8; });
 
-  // AI mashinalarni trassa bo'ylab yurgizish
-  for (const c of aiCars) {
-    c.t = (c.t + c.speedT * dt + 1) % 1;
-    const cp = roadCurve.getPointAt(c.t);
-    const ct = roadCurve.getTangentAt(c.t).normalize();
+  // AI mashinalar harakati (bir-birining ichidan o'tmaydi, qizil svetoforda to'xtaydi)
+  for (let i = 0; i < aiCars.length; i++) {
+    const c = aiCars[i];
+    let targetSpeed = c.baseSpeed;
+
+    // 1) Oldidagi boshqa AI mashinani tekshirish
+    for (let j = 0; j < aiCars.length; j++) {
+      if (i === j) continue;
+      const other = aiCars[j];
+      if (other.dir !== c.dir) continue;
+      const gap = (other.dist - c.dist) * c.dir;
+      if (gap > 0 && gap < 14) {
+        targetSpeed = 0;
+        break;
+      }
+    }
+
+    // 2) Oldida o'yinchining avtobusi bo'lsa
+    const busGap = (state.distance - c.dist) * c.dir;
+    if (busGap > 0 && busGap < 16 && Math.abs(state.laneOffset - c.lane) < 2.5) {
+      targetSpeed = 0;
+    }
+
+    // 3) Qizil svetoforda to'xtash
+    for (const tl of TRAFFIC_LIGHTS) {
+      const lGap = (tl.pos - c.dist) * c.dir;
+      if (lGap > 2 && lGap < 18 && getLightColor(tl) === "RED") {
+        targetSpeed = 0;
+        break;
+      }
+    }
+
+    c.curSpeed += (targetSpeed - c.curSpeed) * Math.min(1, dt * 4);
+    c.dist += c.curSpeed * c.dir * dt;
+    if (c.dist > LEG) c.dist = 30;
+    if (c.dist < 0) c.dist = LEG - 30;
+
+    const ctVal = Math.max(0.001, Math.min(0.999, c.dist / LEG));
+    const cp = roadCurve.getPointAt(ctVal);
+    const ct = roadCurve.getTangentAt(ctVal).normalize();
     const cr = new THREE.Vector3().crossVectors(ct, new THREE.Vector3(0, 1, 0)).normalize();
     c.group.position.copy(cp.clone().addScaledVector(cr, c.lane));
-    c.group.lookAt(cp.clone().addScaledVector(ct, c.speedT > 0 ? 10 : -10).addScaledVector(cr, c.lane));
-    c.wheels.forEach(w => { w.rotation.x -= Math.abs(c.speedT) * dt * 600; });
+    c.group.lookAt(cp.clone().addScaledVector(ct, c.dir * 10).addScaledVector(cr, c.lane));
+    c.wheels.forEach(w => { w.rotation.x -= c.curSpeed * dt * 1.8; });
   }
 
   // Kamera
   if (state.exteriorCam) {
-    const camPos = busWorldPos.clone().addScaledVector(tangent, -15).add(new THREE.Vector3(0, 5.8, 0));
-    camera.position.copy(camPos);
+    camera.position.copy(busWorldPos.clone().addScaledVector(tangent, -15).add(new THREE.Vector3(0, 5.8, 0)));
     camera.lookAt(busWorldPos.clone().add(new THREE.Vector3(0, 2, 0)));
   } else {
-    const driverPos = busWorldPos.clone().addScaledVector(tangent, 3.6).addScaledVector(rightVec, -0.6).add(new THREE.Vector3(0, 2.35, 0));
-    camera.position.copy(driverPos);
-    camera.lookAt(driverPos.clone().addScaledVector(tangent, 25).addScaledVector(rightVec, state.steer * 3).add(new THREE.Vector3(0, -0.5, 0)));
+    const dp = busWorldPos.clone().addScaledVector(tangent, 3.6).addScaledVector(rightVec, -0.6).add(new THREE.Vector3(0, 2.35, 0));
+    camera.position.copy(dp);
+    camera.lookAt(dp.clone().addScaledVector(tangent, 25).addScaledVector(rightVec, state.steer * 3).add(new THREE.Vector3(0, -0.5, 0)));
   }
 
   const reg = [...WAYPOINTS].reverse().find(r => state.distance >= r.pos) || WAYPOINTS[0];
@@ -552,9 +683,11 @@ function animate(now) {
   document.getElementById("paxVal").textContent = state.pax + "/40";
   document.getElementById("fineVal").textContent = state.fines;
   document.getElementById("regionVal").textContent = reg.name;
+  document.getElementById("laneVal").textContent = reg.lanes;
   document.getElementById("limitVal").textContent = reg.limit;
+  document.getElementById("lightVal").textContent = nearLightText;
   document.getElementById("kmVal").textContent = `${(state.distance / 1000).toFixed(2)} / 25.0 km`;
-  document.getElementById("nextStop").textContent = `Keyingi bekat: ${next.name} (${Math.round(next.pos - state.distance)} m)`;
+  document.getElementById("nextStop").textContent = `Keyingi: ${next.name} (${Math.round(next.pos - state.distance)} m)`;
   document.getElementById("wheel").style.transform = `rotate(${state.steer * 135}deg)`;
 
   drawMiniMap(t);
