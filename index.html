@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Farg'ona – Vodil 3D Bus Simulator (Tungi Prospekt)</title>
+  <title>Farg'ona – Vodil 3D Bus Simulator</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; }
     body { overflow: hidden; background: #050811; font-family: system-ui, -apple-system, sans-serif; color: #f8fafc; }
@@ -15,16 +15,15 @@
       pointer-events: none; z-index: 10; gap: 8px; flex-wrap: wrap;
     }
     .panel {
-      background: rgba(9, 14, 28, 0.82); border: 1px solid rgba(148, 163, 184, 0.25);
+      background: rgba(9, 14, 28, 0.84); border: 1px solid rgba(148, 163, 184, 0.25);
       backdrop-filter: blur(8px); border-radius: 10px; padding: 7px 12px; font-size: 12px; font-weight: 600;
     }
     .panel strong { color: #38bdf8; }
 
     #miniMapCanvas {
-      background: rgba(9, 14, 28, 0.88);
+      background: rgba(9, 14, 28, 0.9);
       border: 1.5px solid rgba(56, 189, 248, 0.55);
-      border-radius: 12px; width: 158px; height: 158px;
-      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.55);
+      border-radius: 12px; width: 150px; height: 150px;
     }
 
     .toast {
@@ -37,19 +36,19 @@
 
     .dashboard {
       position: fixed; bottom: 0; left: 0; right: 0; padding: 10px 14px;
-      background: linear-gradient(180deg, rgba(9, 14, 28, 0.78), rgba(2, 6, 23, 0.97));
+      background: linear-gradient(180deg, rgba(9, 14, 28, 0.82), rgba(2, 6, 23, 0.98));
       border-top: 1px solid rgba(148, 163, 184, 0.2);
       display: flex; justify-content: space-between; align-items: center; z-index: 20; gap: 8px; flex-wrap: wrap;
     }
     .grp { display: flex; align-items: center; gap: 6px; }
     .wheel {
-      width: 62px; height: 62px; border: 7px solid #1e293b; border-radius: 50%;
+      width: 60px; height: 60px; border: 7px solid #1e293b; border-radius: 50%;
       box-shadow: inset 0 0 0 2px #64748b; position: relative; transition: transform 0.06s linear;
     }
     .wheel::before { content: ""; position: absolute; top: 50%; left: 0; right: 0; height: 6px; background: #1e293b; transform: translateY(-50%); }
     .wheel::after { content: ""; position: absolute; top: 50%; left: 50%; width: 14px; height: 14px; background: #38bdf8; border-radius: 50%; transform: translate(-50%, -50%); }
 
-    .gauge { background: #0b1222; border: 1px solid #334155; border-radius: 8px; padding: 4px 9px; text-align: center; min-width: 62px; }
+    .gauge { background: #0b1222; border: 1px solid #334155; border-radius: 8px; padding: 4px 9px; text-align: center; min-width: 60px; }
     .gauge .v { font-size: 18px; font-weight: 800; color: #38bdf8; font-variant-numeric: tabular-nums; }
     .gauge .l { font-size: 9px; color: #94a3b8; }
 
@@ -60,25 +59,30 @@
     button.btn.active { background: #0284c7; border-color: #38bdf8; }
     button.btn.danger.active { background: #dc2626; border-color: #f87171; }
     .pedal {
-      width: 54px; height: 62px; border-radius: 10px; font-size: 10px; font-weight: 800;
+      width: 56px; height: 62px; border-radius: 10px; font-size: 10px; font-weight: 800;
       display: flex; align-items: center; justify-content: center; text-align: center; cursor: pointer;
       border: 1px solid rgba(255, 255, 255, 0.2);
     }
     .brake { background: #991b1b; }
     .gas { background: #166534; }
+    #errBox {
+      display: none; position: fixed; inset: 20px; z-index: 99; background: #450a0a;
+      border: 2px solid #f87171; color: #fecaca; padding: 20px; border-radius: 12px; font-size: 13px; white-space: pre-wrap;
+    }
   </style>
 </head>
 <body>
 
 <canvas id="c"></canvas>
+<div id="errBox"></div>
 
 <div class="top-hud">
   <div style="display:flex; flex-direction:column; gap:6px;">
     <div class="panel">💰 <strong id="moneyVal">0 so'm</strong> | 👥 <strong id="paxVal">0/40</strong> | 🚫 Jarima: <strong id="fineVal" style="color:#f87171">0</strong></div>
     <div class="panel">Hudud: <strong id="regionVal">Farg'ona Vokzal</strong> | Polosa: <strong id="laneVal">3</strong> | Limit: <strong id="limitVal">60</strong> | 🚦 <strong id="lightVal">---</strong></div>
-    <div class="panel" id="nextStop">Keyingi bekat: Farg'ona Vokzal #1 | <strong id="kmVal">0.00 / 25.0 km</strong></div>
+    <div class="panel" id="nextStop">Keyingi: Farg'ona Vokzal #1 | <strong id="kmVal">0.00 / 25.0 km</strong></div>
   </div>
-  <canvas id="miniMapCanvas" width="158" height="158"></canvas>
+  <canvas id="miniMapCanvas" width="150" height="150"></canvas>
 </div>
 
 <div class="toast" id="toast"></div>
@@ -92,9 +96,9 @@
         <button class="btn" id="bRight">D ▶</button>
       </div>
       <div style="display:flex; gap:4px;">
-        <button class="btn" id="bCam" title="C">📷 Kabina</button>
-        <button class="btn active" id="bLight" title="L">💡</button>
-        <button class="btn active" id="bWeather" title="N">🌙</button>
+        <button class="btn" id="bCam">📷 Kabina</button>
+        <button class="btn active" id="bLight">💡</button>
+        <button class="btn active" id="bWeather">🌙</button>
       </div>
     </div>
   </div>
@@ -109,9 +113,9 @@
         <button class="btn" id="gR">R</button>
       </div>
       <div style="display:flex; gap:3px;">
-        <button class="btn danger active" id="bP" title="Space">P</button>
-        <button class="btn" id="bDoor" title="O">🚪</button>
-        <button class="btn" id="bHorn" title="H">📢</button>
+        <button class="btn danger" id="bP">P</button>
+        <button class="btn" id="bDoor">🚪</button>
+        <button class="btn" id="bHorn">📢</button>
       </div>
     </div>
   </div>
@@ -122,25 +126,13 @@
   </div>
 </div>
 
-<script type="importmap">
-{
-  "imports": {
-    "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
-    "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
-  }
-}
-</script>
-
-<script type="module">
-import * as THREE from "three";
-import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
-
-// Ixtiyoriy: public/models/ ichiga .glb qo'ysangiz, avtomatik yuklanadi.
-const MODEL_URLS = {
-  bus: "",
-  sedan: "",
-  damas: ""
-};
+<script src="https://unpkg.com/three@0.160.0/build/three.min.js"></script>
+<script>
+const errBox = document.getElementById("errBox");
+window.addEventListener("error", e => {
+  errBox.style.display = "block";
+  errBox.textContent = "Xato: " + (e.message || e.error);
+});
 
 const LEG = 25000;
 const WAYPOINTS = [
@@ -163,305 +155,150 @@ for (let i = 0; i < WAYPOINTS.length - 1; i++) {
   }
 }
 
-const HITCHHIKERS = [];
-for (let p = 240; p < LEG - 200; p += 480) HITCHHIKERS.push({ pos: p, count: 1 + (p % 2), picked: false });
-
-const TRAFFIC_LIGHTS = [
-  { pos: 900, cycle: 16, fined: false },
-  { pos: 4200, cycle: 18, fined: false },
-  { pos: 7500, cycle: 16, fined: false },
-  { pos: 11000, cycle: 18, fined: false },
-  { pos: 14500, cycle: 16, fined: false },
-  { pos: 18000, cycle: 18, fined: false },
-  { pos: 21500, cycle: 16, fined: false }
-];
-
-const RADARS = [
-  { pos: 2600, limit: 60, triggered: false },
-  { pos: 8800, limit: 60, triggered: false },
-  { pos: 15800, limit: 60, triggered: false },
-  { pos: 20500, limit: 50, triggered: false }
-];
-
-const GAI_POSTS = [
-  { pos: 1800, limit: 60, fined: false },
-  { pos: 10200, limit: 60, fined: false },
-  { pos: 22900, limit: 50, fined: false }
-];
+const TRAFFIC_LIGHTS = [900, 4200, 7500, 11000, 14500, 18000, 21500].map((pos, i) => ({ pos, cycle: 16 + (i % 2) * 2, fined: false }));
+const RADARS = [2600, 8800, 15800, 20500].map((pos, i) => ({ pos, limit: i === 3 ? 50 : 60, triggered: false }));
+const GAI_POSTS = [1800, 10200, 22900].map((pos, i) => ({ pos, limit: i === 2 ? 50 : 60, fined: false }));
 
 const state = {
   distance: 0, laneOffset: 3.4, speed: 0, steer: 0, rpm: 650, time: 0,
-  gear: "D", handbrake: true, doorOpen: false, lights: true, night: true,
-  exteriorCam: false, pax: 0, money: 0, fines: 0,
+  gear: "D", handbrake: false, doorOpen: false, lights: true, night: true,
+  exteriorCam: true, pax: 0, money: 0, fines: 0, lastBlockToast: 0,
   keys: {}, mGas: false, mBrake: false, mLeft: false, mRight: false
 };
 
-// Sahna va nam asfalt uchun muhit aks ettirishi
 const canvas = document.getElementById("c");
-const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
 renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.15;
 
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x050811);
-scene.fog = new THREE.FogExp2(0x050811, 0.0055);
+scene.fog = new THREE.FogExp2(0x050811, 0.0045);
 
-const camera = new THREE.PerspectiveCamera(62, window.innerWidth / window.innerHeight, 0.1, 460);
-
-const pmrem = new THREE.PMREMGenerator(renderer);
-const envScene = new THREE.Scene();
-envScene.background = new THREE.Color(0x0b1326);
-const stripGeo = new THREE.PlaneGeometry(40, 1.2);
-const stripMat = new THREE.MeshBasicMaterial({ color: 0xe2e8f0, side: THREE.DoubleSide });
-for (let k = -2; k <= 2; k++) {
-  const s = new THREE.Mesh(stripGeo, stripMat);
-  s.position.set(k * 9, 14, -10);
-  s.rotation.x = Math.PI / 2.4;
-  envScene.add(s);
-}
-scene.environment = pmrem.fromScene(envScene, 0.04).texture;
-
-const hemiLight = new THREE.HemisphereLight(0x93c5fd, 0x0f172a, 0.45);
-scene.add(hemiLight);
-const sun = new THREE.DirectionalLight(0xe2e8f0, 0.35);
+const camera = new THREE.PerspectiveCamera(62, window.innerWidth / window.innerHeight, 0.1, 500);
+scene.add(new THREE.HemisphereLight(0x93c5fd, 0x0f172a, 0.65));
+const sun = new THREE.DirectionalLight(0xe2e8f0, 0.6);
 sun.position.set(120, 200, 80);
 scene.add(sun);
 
-// Egri yo'l (shaharda 3 polosa, tashqarida 2 polosa)
 const curvePts = WAYPOINTS.map(w => new THREE.Vector3(w.x, w.y, w.z));
 const roadCurve = new THREE.CatmullRomCurve3(curvePts);
-const ROAD_SEGMENTS = 650;
-
-function getRoadWidthAtT(t) {
-  return t < 0.16 ? 18.4 : 13.0;
-}
+const getRoadWidthAtT = t => (t < 0.16 ? 18.4 : 13.0);
 
 function makeAsphaltTexture() {
   const cv = document.createElement("canvas");
   cv.width = 512; cv.height = 512;
   const g = cv.getContext("2d");
-  g.fillStyle = "#171c26"; g.fillRect(0, 0, 512, 512);
-  for (let i = 0; i < 6500; i++) {
-    const v = 20 + ((i * 29) % 22);
-    g.fillStyle = `rgb(${v},${v + 2},${v + 6})`;
-    g.fillRect((i * 83) % 512, (i * 151) % 512, 2, 2);
-  }
-  // Sariq qo'sh markaziy chiziq (rasmdagi prospekt uslubida)
-  g.fillStyle = "#facc15";
-  g.fillRect(244, 0, 6, 512);
-  g.fillRect(262, 0, 6, 512);
-  // Chetdagi oq chiziqlar
-  g.fillStyle = "#e2e8f0";
-  g.fillRect(10, 0, 8, 512);
-  g.fillRect(494, 0, 8, 512);
+  g.fillStyle = "#181e29"; g.fillRect(0, 0, 512, 512);
+  g.fillStyle = "#facc15"; g.fillRect(244, 0, 6, 512); g.fillRect(262, 0, 6, 512);
+  g.fillStyle = "#e2e8f0"; g.fillRect(10, 0, 8, 512); g.fillRect(494, 0, 8, 512);
   const tex = new THREE.CanvasTexture(cv);
   tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
-  tex.anisotropy = 8;
   return tex;
 }
 
-function buildProspektRoad() {
-  const positions = [], uvs = [], indices = [];
-  const medPos = [], medIdx = [];
-  const tex = makeAsphaltTexture();
-
-  for (let i = 0; i <= ROAD_SEGMENTS; i++) {
-    const t = i / ROAD_SEGMENTS;
+(() => {
+  const SEG = 600, pos = [], uv = [], idx = [], med = [];
+  for (let i = 0; i <= SEG; i++) {
+    const t = i / SEG;
     const p = roadCurve.getPointAt(t);
-    const tangent = roadCurve.getTangentAt(t).normalize();
-    const right = new THREE.Vector3().crossVectors(tangent, new THREE.Vector3(0, 1, 0)).normalize();
-    const halfW = getRoadWidthAtT(t) / 2;
-
-    const l = p.clone().addScaledVector(right, -halfW);
-    const r = p.clone().addScaledVector(right, halfW);
-    positions.push(l.x, l.y + 0.04, l.z, r.x, r.y + 0.04, r.z);
-    uvs.push(0, t * 260, 1, t * 260);
-
-    // O'rtadagi baland bordyur (ajratuvchi)
-    const mL = p.clone().addScaledVector(right, -0.58);
-    const mR = p.clone().addScaledVector(right, 0.58);
-    medPos.push(mL.x, mL.y + 0.42, mL.z, mR.x, mR.y + 0.42, mR.z);
-
-    if (i < ROAD_SEGMENTS) {
-      const b = i * 2;
-      indices.push(b, b + 1, b + 2, b + 1, b + 3, b + 2);
-      medIdx.push(b, b + 1, b + 2, b + 1, b + 3, b + 2);
-    }
+    const tan = roadCurve.getTangentAt(t).normalize();
+    const right = new THREE.Vector3().crossVectors(tan, new THREE.Vector3(0, 1, 0)).normalize();
+    const hw = getRoadWidthAtT(t) / 2;
+    const l = p.clone().addScaledVector(right, -hw), r = p.clone().addScaledVector(right, hw);
+    pos.push(l.x, l.y + 0.04, l.z, r.x, r.y + 0.04, r.z);
+    uv.push(0, t * 240, 1, t * 240);
+    const ml = p.clone().addScaledVector(right, -0.55), mr = p.clone().addScaledVector(right, 0.55);
+    med.push(ml.x, ml.y + 0.35, ml.z, mr.x, mr.y + 0.35, mr.z);
+    if (i < SEG) { const b = i * 2; idx.push(b, b + 1, b + 2, b + 1, b + 3, b + 2); }
   }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+  geo.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2));
+  geo.setIndex(idx); geo.computeVertexNormals();
+  scene.add(new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ map: makeAsphaltTexture(), roughness: 0.35, metalness: 0.2, side: THREE.DoubleSide })));
 
-  const roadGeo = new THREE.BufferGeometry();
-  roadGeo.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
-  roadGeo.setAttribute("uv", new THREE.Float32BufferAttribute(uvs, 2));
-  roadGeo.setIndex(indices);
-  roadGeo.computeVertexNormals();
+  const mGeo = new THREE.BufferGeometry();
+  mGeo.setAttribute("position", new THREE.Float32BufferAttribute(med, 3));
+  mGeo.setIndex(idx); mGeo.computeVertexNormals();
+  scene.add(new THREE.Mesh(mGeo, new THREE.MeshStandardMaterial({ color: 0x64748b, side: THREE.DoubleSide })));
+})();
 
-  const roadMat = new THREE.MeshStandardMaterial({
-    map: tex,
-    roughness: 0.28,
-    metalness: 0.22,
-    envMapIntensity: 1.35,
-    side: THREE.DoubleSide
-  });
-  scene.add(new THREE.Mesh(roadGeo, roadMat));
+const ground = new THREE.Mesh(new THREE.PlaneGeometry(3400, 6800), new THREE.MeshStandardMaterial({ color: 0x102216, roughness: 0.95 }));
+ground.rotation.x = -Math.PI / 2; ground.position.set(0, -1, -2400); scene.add(ground);
 
-  const medGeo = new THREE.BufferGeometry();
-  medGeo.setAttribute("position", new THREE.Float32BufferAttribute(medPos, 3));
-  medGeo.setIndex(medIdx);
-  medGeo.computeVertexNormals();
-  scene.add(new THREE.Mesh(medGeo, new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.75, side: THREE.DoubleSide })));
-}
-buildProspektRoad();
-
-const ground = new THREE.Mesh(
-  new THREE.PlaneGeometry(3200, 6600),
-  new THREE.MeshStandardMaterial({ color: 0x0f1f14, roughness: 0.95 })
-);
-ground.rotation.x = -Math.PI / 2;
-ground.position.set(0, -1, -2400);
-scene.add(ground);
-
-// Vokzal binosi (yo'ldan biroz chetda, kamerani to'smaydi)
-const vokzalGroup = new THREE.Group();
-const vMain = new THREE.Mesh(new THREE.BoxGeometry(11, 6.2, 24), new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.6 }));
-vMain.position.set(22, 3.1, -18);
-const vStrip = new THREE.Mesh(new THREE.BoxGeometry(11.3, 0.45, 24.3), new THREE.MeshBasicMaterial({ color: 0x38bdf8 }));
-vStrip.position.set(22, 6.3, -18);
-vokzalGroup.add(vMain, vStrip);
-scene.add(vokzalGroup);
-
-// Egri ko'cha fonarlari + bezak chiziqlari (rasmdagi kabi)
-const poleMat = new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.7, roughness: 0.35 });
+// Fonar ustunlari
+const poleMat = new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.7, roughness: 0.3 });
 const lampMat = new THREE.MeshBasicMaterial({ color: 0xf8fafc });
 const decoColors = [0x38bdf8, 0xfacc15, 0x22c55e, 0xf472b6];
-
-function createStreetLamp(side, colorHex) {
-  const g = new THREE.Group();
-  const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.16, 8.2, 8), poleMat);
-  pole.position.set(0, 4.1, 0);
-  const arm = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.14, 0.14), poleMat);
-  arm.position.set(-side * 1.0, 8.15, 0);
-  const bulb = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.18, 0.36), lampMat);
-  bulb.position.set(-side * 1.75, 8.02, 0);
-
-  // Vertikal bezak nuqtalari
-  const decoMat = new THREE.MeshBasicMaterial({ color: colorHex });
-  for (let y = 2.0; y <= 6.8; y += 0.65) {
-    const d = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.22, 0.28), decoMat);
-    d.position.set(0, y, 0);
-    g.add(d);
-  }
-  g.add(pole, arm, bulb);
-  return g;
-}
-
-for (let i = 0; i < 110; i++) {
-  const t = i / 110;
-  const p = roadCurve.getPointAt(t);
-  const tangent = roadCurve.getTangentAt(t).normalize();
-  const right = new THREE.Vector3().crossVectors(tangent, new THREE.Vector3(0, 1, 0)).normalize();
-  const edge = getRoadWidthAtT(t) / 2 + 1.1;
-
+for (let i = 0; i < 100; i++) {
+  const t = i / 100, p = roadCurve.getPointAt(t), tan = roadCurve.getTangentAt(t).normalize();
+  const right = new THREE.Vector3().crossVectors(tan, new THREE.Vector3(0, 1, 0)).normalize();
+  const edge = getRoadWidthAtT(t) / 2 + 1.2;
   for (const side of [-1, 1]) {
-    const lamp = createStreetLamp(side, decoColors[(i + (side > 0 ? 1 : 0)) % decoColors.length]);
+    const g = new THREE.Group();
+    const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.16, 8.2, 6), poleMat); pole.position.y = 4.1;
+    const arm = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.14, 0.14), poleMat); arm.position.set(-side, 8.15, 0);
+    const bulb = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.18, 0.36), lampMat); bulb.position.set(-side * 1.75, 8.02, 0);
+    const dm = new THREE.MeshBasicMaterial({ color: decoColors[(i + (side > 0 ? 1 : 0)) % decoColors.length] });
+    for (let y = 2.2; y <= 6.8; y += 0.9) { const d = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.2, 0.26), dm); d.position.y = y; g.add(d); }
+    g.add(pole, arm, bulb);
     const pos = p.clone().addScaledVector(right, side * edge);
-    lamp.position.copy(pos);
-    lamp.lookAt(pos.clone().addScaledVector(tangent, 10));
-    scene.add(lamp);
+    g.position.copy(pos); g.lookAt(pos.clone().addScaledVector(tan, 10));
+    scene.add(g);
   }
 }
 
 // Svetofor, radar, YPX
-const lightMeshes = [];
-TRAFFIC_LIGHTS.forEach(tl => {
-  const t = tl.pos / LEG;
-  const p = roadCurve.getPointAt(t);
-  const tangent = roadCurve.getTangentAt(t).normalize();
-  const right = new THREE.Vector3().crossVectors(tangent, new THREE.Vector3(0, 1, 0)).normalize();
-  const sPos = p.clone().addScaledVector(right, getRoadWidthAtT(t) / 2 + 1.4);
-
+const lightMeshes = TRAFFIC_LIGHTS.map(tl => {
+  const t = tl.pos / LEG, p = roadCurve.getPointAt(t), tan = roadCurve.getTangentAt(t).normalize();
+  const right = new THREE.Vector3().crossVectors(tan, new THREE.Vector3(0, 1, 0)).normalize();
   const g = new THREE.Group();
-  const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.18, 6, 8), poleMat); pole.position.y = 3;
+  const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.18, 6, 6), poleMat); pole.position.y = 3;
   const box = new THREE.Mesh(new THREE.BoxGeometry(0.8, 2.2, 0.6), new THREE.MeshStandardMaterial({ color: 0x0f172a })); box.position.y = 6.2;
   const rLamp = new THREE.Mesh(new THREE.SphereGeometry(0.26, 8, 8), new THREE.MeshBasicMaterial({ color: 0x334155 })); rLamp.position.set(0, 6.85, 0.25);
   const yLamp = new THREE.Mesh(new THREE.SphereGeometry(0.26, 8, 8), new THREE.MeshBasicMaterial({ color: 0x334155 })); yLamp.position.set(0, 6.2, 0.25);
   const gLamp = new THREE.Mesh(new THREE.SphereGeometry(0.26, 8, 8), new THREE.MeshBasicMaterial({ color: 0x334155 })); gLamp.position.set(0, 5.55, 0.25);
   g.add(pole, box, rLamp, yLamp, gLamp);
-  g.position.copy(sPos);
-  g.lookAt(sPos.clone().addScaledVector(tangent, -10));
+  const pos = p.clone().addScaledVector(right, getRoadWidthAtT(t) / 2 + 1.4);
+  g.position.copy(pos); g.lookAt(pos.clone().addScaledVector(tan, -10));
   scene.add(g);
-  lightMeshes.push({ tl, rLamp, yLamp, gLamp });
+  return { tl, rLamp, yLamp, gLamp };
 });
 
-RADARS.forEach(r => {
-  const t = r.pos / LEG;
-  const p = roadCurve.getPointAt(t);
-  const right = new THREE.Vector3().crossVectors(roadCurve.getTangentAt(t).normalize(), new THREE.Vector3(0, 1, 0)).normalize();
-  const rPos = p.clone().addScaledVector(right, getRoadWidthAtT(t) / 2 + 1.7);
-  const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.12, 5.2, 6), poleMat); pole.position.set(rPos.x, rPos.y + 2.6, rPos.z);
-  const cam = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.45, 0.9), new THREE.MeshStandardMaterial({ color: 0x0f172a })); cam.position.set(rPos.x, rPos.y + 5.2, rPos.z);
-  scene.add(pole, cam);
-});
-
-GAI_POSTS.forEach(gp => {
-  const t = gp.pos / LEG;
-  const p = roadCurve.getPointAt(t);
-  const right = new THREE.Vector3().crossVectors(roadCurve.getTangentAt(t).normalize(), new THREE.Vector3(0, 1, 0)).normalize();
-  const pos = p.clone().addScaledVector(right, getRoadWidthAtT(t) / 2 + 2.0);
-  const officer = new THREE.Group();
-  const body = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.85, 0.35), new THREE.MeshBasicMaterial({ color: 0x84cc16 })); body.position.y = 1.15;
-  const head = new THREE.Mesh(new THREE.SphereGeometry(0.22, 8, 8), new THREE.MeshStandardMaterial({ color: 0xfde68a })); head.position.y = 1.78;
-  officer.add(body, head);
-  officer.position.copy(pos);
-  scene.add(officer);
-});
-
-// Procedural avtomobillar (fallback) + GLTF yuklagich
-const tireMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.85 });
-const rimMat = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, metalness: 0.85, roughness: 0.2 });
-const glassMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, metalness: 0.95, roughness: 0.08, opacity: 0.92, transparent: true });
-const headLampMat = new THREE.MeshBasicMaterial({ color: 0xfef9c3 });
-const tailLampMat = new THREE.MeshBasicMaterial({ color: 0xef4444 });
+const tireMat = new THREE.MeshStandardMaterial({ color: 0x0f172a });
+const rimMat = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, metalness: 0.8 });
+const glassMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, metalness: 0.9, roughness: 0.1, opacity: 0.9, transparent: true });
+const headMat = new THREE.MeshBasicMaterial({ color: 0xfef9c3 });
+const tailMat = new THREE.MeshBasicMaterial({ color: 0xef4444 });
 
 function createWheel(r = 0.34, w = 0.24) {
   const g = new THREE.Group();
-  const tire = new THREE.Mesh(new THREE.CylinderGeometry(r, r, w, 16), tireMat); tire.rotation.z = Math.PI / 2;
-  const rim = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.62, r * 0.62, w + 0.02, 12), rimMat); rim.rotation.z = Math.PI / 2;
-  g.add(tire, rim);
-  return g;
+  const t = new THREE.Mesh(new THREE.CylinderGeometry(r, r, w, 12), tireMat); t.rotation.z = Math.PI / 2;
+  const rm = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.6, r * 0.6, w + 0.02, 8), rimMat); rm.rotation.z = Math.PI / 2;
+  g.add(t, rm); return g;
 }
 
-function createProceduralCar(type, colorHex) {
+function createCar(type, colorHex) {
   const g = new THREE.Group();
-  const bodyMat = new THREE.MeshStandardMaterial({ color: colorHex, metalness: 0.65, roughness: 0.22, envMapIntensity: 1.4 });
+  const mat = new THREE.MeshStandardMaterial({ color: colorHex, metalness: 0.6, roughness: 0.25 });
   const wheels = [];
-
   if (type === "sedan") {
-    const base = new THREE.Mesh(new THREE.BoxGeometry(1.94, 0.56, 4.45), bodyMat); base.position.y = 0.62;
-    const cabin = new THREE.Mesh(new THREE.BoxGeometry(1.66, 0.54, 2.2), bodyMat); cabin.position.set(0, 1.14, -0.1);
+    const b = new THREE.Mesh(new THREE.BoxGeometry(1.94, 0.56, 4.45), mat); b.position.y = 0.62;
+    const c = new THREE.Mesh(new THREE.BoxGeometry(1.66, 0.54, 2.2), mat); c.position.set(0, 1.14, -0.1);
     const gl = new THREE.Mesh(new THREE.BoxGeometry(1.7, 0.38, 1.9), glassMat); gl.position.set(0, 1.13, -0.1);
-    g.add(base, cabin, gl);
+    g.add(b, c, gl);
     for (const sx of [-0.66, 0.66]) {
-      const hl = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.14, 0.08), headLampMat); hl.position.set(sx, 0.66, -2.24);
-      const tl = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.14, 0.08), tailLampMat); tl.position.set(sx, 0.66, 2.24);
+      const hl = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.14, 0.08), headMat); hl.position.set(sx, 0.66, -2.24);
+      const tl = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.14, 0.08), tailMat); tl.position.set(sx, 0.66, 2.24);
       g.add(hl, tl);
     }
-    for (const [wx, wz] of [[-0.94, -1.3], [0.94, -1.3], [-0.94, 1.3], [0.94, 1.3]]) {
-      const w = createWheel(0.34, 0.22); w.position.set(wx, 0.34, wz); g.add(w); wheels.push(w);
-    }
+    for (const [wx, wz] of [[-0.94,-1.3],[0.94,-1.3],[-0.94,1.3],[0.94,1.3]]) { const w = createWheel(0.34, 0.22); w.position.set(wx, 0.34, wz); g.add(w); wheels.push(w); }
   } else {
-    const body = new THREE.Mesh(new THREE.BoxGeometry(1.72, 1.52, 3.7), bodyMat); body.position.y = 1.06;
+    const b = new THREE.Mesh(new THREE.BoxGeometry(1.72, 1.52, 3.7), mat); b.position.y = 1.06;
     const gl = new THREE.Mesh(new THREE.BoxGeometry(1.76, 0.54, 3.0), glassMat); gl.position.y = 1.38;
-    g.add(body, gl);
-    for (const sx of [-0.56, 0.56]) {
-      const hl = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.16, 0.08), headLampMat); hl.position.set(sx, 0.65, -1.86);
-      const tl = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.22, 0.08), tailLampMat); tl.position.set(sx, 0.72, 1.86);
-      g.add(hl, tl);
-    }
-    for (const [wx, wz] of [[-0.84, -1.15], [0.84, -1.15], [-0.84, 1.15], [0.84, 1.15]]) {
-      const w = createWheel(0.29, 0.2); w.position.set(wx, 0.29, wz); g.add(w); wheels.push(w);
-    }
+    g.add(b, gl);
+    for (const [wx, wz] of [[-0.84,-1.15],[0.84,-1.15],[-0.84,1.15],[0.84,1.15]]) { const w = createWheel(0.29, 0.2); w.position.set(wx, 0.29, wz); g.add(w); wheels.push(w); }
   }
   return { group: g, wheels };
 }
@@ -469,112 +306,52 @@ function createProceduralCar(type, colorHex) {
 // Avtobus
 const busGroup = new THREE.Group();
 const busExterior = new THREE.Group();
-const busShell = new THREE.Mesh(new THREE.BoxGeometry(2.62, 2.75, 10.2), new THREE.MeshStandardMaterial({ color: 0xf1f5f9, metalness: 0.45, roughness: 0.25 }));
-busShell.position.y = 1.85;
-const busStripe = new THREE.Mesh(new THREE.BoxGeometry(2.66, 0.42, 10.24), new THREE.MeshStandardMaterial({ color: 0x0284c7, roughness: 0.35 }));
-busStripe.position.y = 1.15;
-const busGlass = new THREE.Mesh(new THREE.BoxGeometry(2.68, 0.96, 8.8), glassMat);
-busGlass.position.set(0, 2.25, -0.1);
-busExterior.add(busShell, busStripe, busGlass);
-
+const shell = new THREE.Mesh(new THREE.BoxGeometry(2.62, 2.75, 10.2), new THREE.MeshStandardMaterial({ color: 0xf1f5f9, metalness: 0.4, roughness: 0.3 })); shell.position.y = 1.85;
+const stripe = new THREE.Mesh(new THREE.BoxGeometry(2.66, 0.42, 10.24), new THREE.MeshStandardMaterial({ color: 0x0284c7 })); stripe.position.y = 1.15;
+const glass = new THREE.Mesh(new THREE.BoxGeometry(2.68, 0.96, 8.8), glassMat); glass.position.set(0, 2.25, -0.1);
+busExterior.add(shell, stripe, glass);
 for (const sx of [-0.95, 0.95]) {
-  const hl = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.2, 0.08), headLampMat); hl.position.set(sx, 0.92, -5.12);
-  const tl = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.26, 0.08), tailLampMat); tl.position.set(sx, 1.05, 5.12);
+  const hl = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.2, 0.08), headMat); hl.position.set(sx, 0.92, -5.12);
+  const tl = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.26, 0.08), tailMat); tl.position.set(sx, 1.05, 5.12);
   busExterior.add(hl, tl);
 }
-
 const busWheels = [];
-for (const [wx, wz] of [[-1.26, -3.1], [1.26, -3.1], [-1.26, 3.0], [1.26, 3.0]]) {
-  const w = createWheel(0.5, 0.34); w.position.set(wx, 0.5, wz); busExterior.add(w); busWheels.push(w);
-}
+for (const [wx, wz] of [[-1.26,-3.1],[1.26,-3.1],[-1.26,3.0],[1.26,3.0]]) { const w = createWheel(0.5, 0.34); w.position.set(wx, 0.5, wz); busExterior.add(w); busWheels.push(w); }
 busGroup.add(busExterior);
 
-const headLightL = new THREE.SpotLight(0xfffbeb, 14, 110, Math.PI / 5.5, 0.45); headLightL.position.set(-0.9, 1.15, -5.1); headLightL.target.position.set(-0.9, 0, -45);
-const headLightR = new THREE.SpotLight(0xfffbeb, 14, 110, Math.PI / 5.5, 0.45); headLightR.position.set(0.9, 1.15, -5.1); headLightR.target.position.set(0.9, 0, -45);
-busGroup.add(headLightL, headLightL.target, headLightR, headLightR.target);
+const headL = new THREE.SpotLight(0xfffbeb, 12, 105, Math.PI / 5.5, 0.45); headL.position.set(-0.9, 1.15, -5.1); headL.target.position.set(-0.9, 0, -45);
+const headR = new THREE.SpotLight(0xfffbeb, 12, 105, Math.PI / 5.5, 0.45); headR.position.set(0.9, 1.15, -5.1); headR.target.position.set(0.9, 0, -45);
+busGroup.add(headL, headL.target, headR, headR.target);
 
-// Kabina ramkasi va ruli
-const cabFrame = new THREE.Group();
-const dash = new THREE.Mesh(new THREE.BoxGeometry(2.35, 0.42, 0.95), new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.7 }));
-dash.position.set(0, 1.32, -4.35);
 const wheelMesh = new THREE.Mesh(new THREE.TorusGeometry(0.28, 0.04, 8, 20), new THREE.MeshStandardMaterial({ color: 0x1e293b }));
 wheelMesh.position.set(-0.6, 1.48, -4.05); wheelMesh.rotation.x = -0.35;
-cabFrame.add(dash, wheelMesh);
-busGroup.add(cabFrame);
+busGroup.add(wheelMesh);
 scene.add(busGroup);
 
-// AI mashinalar
-const aiCars = [];
-const carConfigs = [
-  { type: "sedan", color: 0xf8fafc, lane: 3.2, dir: 1, baseSpeed: 15, dist: 90 },
-  { type: "damas", color: 0xe2e8f0, lane: 3.2, dir: 1, baseSpeed: 11, dist: 180 },
+const aiCars = [
+  { type: "sedan", color: 0xf8fafc, lane: 3.2, dir: 1, baseSpeed: 15, dist: 140 },
+  { type: "damas", color: 0xe2e8f0, lane: 3.2, dir: 1, baseSpeed: 11, dist: 260 },
   { type: "sedan", color: 0xdc2626, lane: -3.2, dir: -1, baseSpeed: 16, dist: 450 },
-  { type: "sedan", color: 0x1e293b, lane: 3.2, dir: 1, baseSpeed: 13, dist: 310 },
+  { type: "sedan", color: 0x1e293b, lane: 3.2, dir: 1, baseSpeed: 13, dist: 420 },
   { type: "damas", color: 0xfacc15, lane: -3.2, dir: -1, baseSpeed: 12, dist: 720 },
-  { type: "sedan", color: 0x0284c7, lane: 3.2, dir: 1, baseSpeed: 18, dist: 460 }
-];
-for (const cfg of carConfigs) {
-  const m = createProceduralCar(cfg.type, cfg.color);
-  scene.add(m.group);
-  aiCars.push({ ...m, ...cfg, curSpeed: cfg.baseSpeed });
-}
+  { type: "sedan", color: 0x0284c7, lane: 3.2, dir: 1, baseSpeed: 18, dist: 620 }
+].map(cfg => { const m = createCar(cfg.type, cfg.color); scene.add(m.group); return { ...m, ...cfg, curSpeed: cfg.baseSpeed }; });
 
-// Agar tashqi .glb modellar ko'rsatilsa, almashtirish
-const gltfLoader = new GLTFLoader();
-async function tryLoadExternalModels() {
-  if (MODEL_URLS.bus) {
-    try {
-      const gltf = await gltfLoader.loadAsync(MODEL_URLS.bus);
-      gltf.scene.scale.setScalar(1.0);
-      busExterior.clear();
-      busExterior.add(gltf.scene);
-    } catch (_) {}
-  }
-}
-tryLoadExternalModels();
-
-function getLightColor(tl) {
-  const t = state.time % tl.cycle;
-  if (t < tl.cycle * 0.45) return "RED";
-  if (t < tl.cycle * 0.53) return "YELLOW";
-  return "GREEN";
-}
-
-// Mini-xarita
 const mmCtx = document.getElementById("miniMapCanvas").getContext("2d");
 function drawMiniMap(currentT) {
-  const w = 158, h = 158;
-  mmCtx.clearRect(0, 0, w, h);
-  const toX = x => w / 2 + (x / 520) * (w * 0.85);
-  const toY = z => 16 + ((-z) / 4800) * (h - 32);
-
+  const w = 150, h = 150; mmCtx.clearRect(0, 0, w, h);
+  const toX = x => w / 2 + (x / 520) * (w * 0.85), toY = z => 16 + ((-z) / 4800) * (h - 32);
   mmCtx.strokeStyle = "#38bdf8"; mmCtx.lineWidth = 4; mmCtx.beginPath();
-  for (let i = 0; i <= 80; i++) {
-    const p = roadCurve.getPointAt(i / 80);
-    if (i === 0) mmCtx.moveTo(toX(p.x), toY(p.z)); else mmCtx.lineTo(toX(p.x), toY(p.z));
-  }
+  for (let i = 0; i <= 80; i++) { const p = roadCurve.getPointAt(i / 80); i === 0 ? mmCtx.moveTo(toX(p.x), toY(p.z)) : mmCtx.lineTo(toX(p.x), toY(p.z)); }
   mmCtx.stroke();
-
-  mmCtx.fillStyle = "#facc15";
-  WAYPOINTS.forEach(wp => { mmCtx.beginPath(); mmCtx.arc(toX(wp.x), toY(wp.z), 3, 0, Math.PI * 2); mmCtx.fill(); });
-
   const bp = roadCurve.getPointAt(currentT);
-  mmCtx.fillStyle = "#22c55e"; mmCtx.strokeStyle = "#fff"; mmCtx.lineWidth = 2;
-  mmCtx.beginPath(); mmCtx.arc(toX(bp.x), toY(bp.z), 5.5, 0, Math.PI * 2); mmCtx.fill(); mmCtx.stroke();
+  mmCtx.fillStyle = "#22c55e"; mmCtx.beginPath(); mmCtx.arc(toX(bp.x), toY(bp.z), 5.5, 0, Math.PI * 2); mmCtx.fill();
 }
 
-// Audio va boshqaruv
-const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-function playBeep(freq, dur, type = "sine", vol = 0.08) {
-  if (audioCtx.state === "suspended") audioCtx.resume();
-  const o = audioCtx.createOscillator(), g = audioCtx.createGain();
-  o.type = type; o.frequency.value = freq; g.gain.value = vol;
-  o.connect(g); g.connect(audioCtx.destination); o.start(); o.stop(audioCtx.currentTime + dur);
-}
 const toastEl = document.getElementById("toast"); let tOut;
 function showToast(msg, fine = false) {
   toastEl.textContent = msg; toastEl.className = "toast show" + (fine ? " fine" : "");
-  clearTimeout(tOut); tOut = setTimeout(() => toastEl.classList.remove("show"), 2300);
+  clearTimeout(tOut); tOut = setTimeout(() => toastEl.classList.remove("show"), 2000);
 }
 const bindHold = (id, prop) => {
   const el = document.getElementById(id);
@@ -583,71 +360,49 @@ const bindHold = (id, prop) => {
   el.addEventListener("mousedown", on); el.addEventListener("touchstart", on, { passive: false });
   window.addEventListener("mouseup", off); window.addEventListener("touchend", off);
 };
-bindHold("bGas", "mGas"); bindHold("bBrake", "mBrake");
-bindHold("bLeft", "mLeft"); bindHold("bRight", "mRight");
+bindHold("bGas", "mGas"); bindHold("bBrake", "mBrake"); bindHold("bLeft", "mLeft"); bindHold("bRight", "mRight");
 
-function setGear(g) { state.gear = g; ["D", "N", "R"].forEach(k => document.getElementById("g" + k).classList.toggle("active", k === g)); }
-function toggleHandbrake() { state.handbrake = !state.handbrake; document.getElementById("bP").classList.toggle("active", state.handbrake); }
-function toggleCamera() { state.exteriorCam = !state.exteriorCam; document.getElementById("bCam").textContent = state.exteriorCam ? "📷 Tashqi" : "📷 Kabina"; }
-function toggleLights() {
-  state.lights = !state.lights;
-  document.getElementById("bLight").classList.toggle("active", state.lights);
-  const intensity = state.lights ? 14 : 0;
-  headLightL.intensity = intensity; headLightR.intensity = intensity;
-}
-function toggleWeather() {
-  state.night = !state.night;
-  document.getElementById("bWeather").classList.toggle("active", state.night);
+function setGear(g) { state.gear = g; ["D","N","R"].forEach(k => document.getElementById("g"+k).classList.toggle("active", k === g)); }
+document.getElementById("gD").onclick = () => setGear("D");
+document.getElementById("gN").onclick = () => setGear("N");
+document.getElementById("gR").onclick = () => setGear("R");
+document.getElementById("bP").onclick = () => { state.handbrake = !state.handbrake; document.getElementById("bP").classList.toggle("active", state.handbrake); };
+document.getElementById("bCam").onclick = () => { state.exteriorCam = !state.exteriorCam; document.getElementById("bCam").textContent = state.exteriorCam ? "📷 Tashqi" : "📷 Kabina"; };
+document.getElementById("bLight").onclick = () => { state.lights = !state.lights; document.getElementById("bLight").classList.toggle("active", state.lights); const i = state.lights ? 12 : 0; headL.intensity = i; headR.intensity = i; };
+document.getElementById("bWeather").onclick = () => {
+  state.night = !state.night; document.getElementById("bWeather").classList.toggle("active", state.night);
   const bg = state.night ? 0x050811 : 0x7dd3fc;
-  scene.background = new THREE.Color(bg);
-  scene.fog = state.night ? new THREE.FogExp2(0x050811, 0.0055) : new THREE.FogExp2(0x7dd3fc, 0.0022);
-  hemiLight.intensity = state.night ? 0.45 : 1.05;
-  sun.intensity = state.night ? 0.35 : 1.3;
-  if (state.night && !state.lights) toggleLights();
-}
-function toggleDoor() {
+  scene.background = new THREE.Color(bg); scene.fog = new THREE.FogExp2(bg, state.night ? 0.0045 : 0.002);
+};
+document.getElementById("bDoor").onclick = () => {
   if (Math.abs(state.speed) > 3) { showToast("Avval to'xtang!", true); return; }
   state.doorOpen = !state.doorOpen; document.getElementById("bDoor").classList.toggle("active", state.doorOpen);
-  playBeep(175, 0.25, "sine", 0.12);
   if (!state.doorOpen) return;
   for (const s of STOPS) {
     if (Math.abs(state.distance - s.pos) <= 55 && !s.visited) {
       s.visited = true; const b = Math.min(40 - state.pax, s.waiting);
       state.pax += b; state.money += b * 4000;
-      showToast(`${s.name}: +${b} yo'lovchi (+${(b * 4000).toLocaleString()} so'm)`); return;
+      showToast(`${s.name}: +${b} yo'lovchi`); return;
     }
   }
-  for (const h of HITCHHIKERS) {
-    if (Math.abs(state.distance - h.pos) <= 45 && !h.picked) {
-      h.picked = true; const b = Math.min(40 - state.pax, h.count);
-      state.pax += b; state.money += b * 4000;
-      showToast(`✋ Bekatsiz +${b} yo'lovchi chiqdi!`); return;
-    }
-  }
-}
-
-document.getElementById("gD").onclick = () => setGear("D");
-document.getElementById("gN").onclick = () => setGear("N");
-document.getElementById("gR").onclick = () => setGear("R");
-document.getElementById("bP").onclick = toggleHandbrake;
-document.getElementById("bCam").onclick = toggleCamera;
-document.getElementById("bLight").onclick = toggleLights;
-document.getElementById("bWeather").onclick = toggleWeather;
-document.getElementById("bDoor").onclick = toggleDoor;
-document.getElementById("bHorn").onclick = () => playBeep(300, 0.3, "sawtooth", 0.08);
+};
+document.getElementById("bHorn").onclick = () => showToast("📢 Bip-bip!");
 
 window.addEventListener("keydown", e => {
   const k = e.key.toLowerCase(); state.keys[k] = true;
-  if (k === " ") { e.preventDefault(); toggleHandbrake(); }
-  if (k === "c") toggleCamera(); if (k === "l") toggleLights(); if (k === "n") toggleWeather(); if (k === "o") toggleDoor();
-  if (k === "h") playBeep(300, 0.25, "sawtooth", 0.08);
-  if (k === "1") setGear("D"); if (k === "2") setGear("N"); if (k === "3") setGear("R");
+  if (k === " ") { e.preventDefault(); document.getElementById("bP").click(); }
+  if (k === "c") document.getElementById("bCam").click();
+  if (k === "l") document.getElementById("bLight").click();
+  if (k === "n") document.getElementById("bWeather").click();
+  if (k === "o") document.getElementById("bDoor").click();
 });
 window.addEventListener("keyup", e => { state.keys[e.key.toLowerCase()] = false; });
-window.addEventListener("resize", () => {
-  camera.aspect = window.innerWidth / window.innerHeight;
-  camera.updateProjectionMatrix(); renderer.setSize(window.innerWidth, window.innerHeight);
-});
+window.addEventListener("resize", () => { camera.aspect = window.innerWidth / window.innerHeight; camera.updateProjectionMatrix(); renderer.setSize(window.innerWidth, window.innerHeight); });
+
+function getLightColor(tl) {
+  const t = state.time % tl.cycle;
+  return t < tl.cycle * 0.45 ? "RED" : (t < tl.cycle * 0.53 ? "YELLOW" : "GREEN");
+}
 
 let lastT = performance.now();
 function animate(now) {
@@ -660,33 +415,19 @@ function animate(now) {
     lm.rLamp.material.color.setHex(col === "RED" ? 0xef4444 : 0x334155);
     lm.yLamp.material.color.setHex(col === "YELLOW" ? 0xfacc15 : 0x334155);
     lm.gLamp.material.color.setHex(col === "GREEN" ? 0x22c55e : 0x334155);
-
     const rel = lm.tl.pos - state.distance;
     if (rel > -5 && rel < 130) nearLightText = col === "RED" ? "QIZIL" : (col === "YELLOW" ? "SARIQ" : "YASHIL");
     if (!lm.tl.fined && rel < -2 && rel > -25 && col === "RED" && state.speed > 5) {
       lm.tl.fined = true; state.fines++; state.money = Math.max(0, state.money - 25000);
-      playBeep(520, 0.3, "square", 0.12);
-      showToast("🚦 QIZIL SVETOFOR! Jarima -25,000 so'm", true);
+      showToast("🚦 QIZIL SVETOFOR! -25,000 so'm", true);
     }
   }
 
-  for (const r of RADARS) {
-    if (!r.triggered && Math.abs(state.distance - r.pos) < 30) {
-      r.triggered = true;
-      if (state.speed > r.limit + 5) {
-        state.fines++; state.money = Math.max(0, state.money - 15000);
-        showToast(`📸 RADAR! Limit ${r.limit} km/h (-15,000 so'm)`, true);
-      }
-    }
+  for (const r of RADARS) if (!r.triggered && Math.abs(state.distance - r.pos) < 30) {
+    r.triggered = true; if (state.speed > r.limit + 5) { state.fines++; state.money = Math.max(0, state.money - 15000); showToast("📸 RADAR! -15,000 so'm", true); }
   }
-  for (const gp of GAI_POSTS) {
-    if (!gp.fined && Math.abs(state.distance - gp.pos) < 35) {
-      gp.fined = true;
-      if (state.speed > gp.limit + 5) {
-        state.fines++; state.money = Math.max(0, state.money - 20000);
-        showToast("👮 GAI (YPX) jarimasi -20,000 so'm", true);
-      }
-    }
+  for (const gp of GAI_POSTS) if (!gp.fined && Math.abs(state.distance - gp.pos) < 35) {
+    gp.fined = true; if (state.speed > gp.limit + 5) { state.fines++; state.money = Math.max(0, state.money - 20000); showToast("👮 GAI jarima! -20,000 so'm", true); }
   }
 
   const gas = state.keys["w"] || state.keys["arrowup"] || state.mGas;
@@ -698,43 +439,39 @@ function animate(now) {
   state.steer += (targetSteer - state.steer) * Math.min(1, dt * 8);
 
   if (state.handbrake || state.doorOpen) {
-    state.speed *= Math.max(0, 1 - dt * 5);
+    state.speed *= Math.max(0, 1 - dt * 6);
     if (Math.abs(state.speed) < 0.2) state.speed = 0;
   } else if (gas) {
-    if (state.gear === "D") state.speed = Math.min(120, state.speed + dt * 18);
-    if (state.gear === "R") state.speed = Math.max(-30, state.speed - dt * 12);
+    if (state.gear === "D") state.speed = Math.min(120, state.speed + dt * 22);
+    if (state.gear === "R") state.speed = Math.max(-30, state.speed - dt * 14);
   } else if (brake) {
-    state.speed = state.speed > 0 ? Math.max(0, state.speed - dt * 36) : Math.min(0, state.speed + dt * 30);
+    state.speed = state.speed > 0 ? Math.max(0, state.speed - dt * 40) : Math.min(0, state.speed + dt * 32);
   } else {
     state.speed *= Math.max(0, 1 - dt * 0.6);
   }
 
-  let blocked = false;
+  // Faqat juda yaqin bo'lsa sekinlatadi (muzlatib qo'ymaydi)
   for (const c of aiCars) {
     const dz = c.dist - state.distance;
-    const dx = Math.abs(c.lane - state.laneOffset);
-    if (dz > 0 && dz < 9.5 && dx < 2.2) { blocked = true; break; }
-  }
-  if (blocked && state.speed > 0) {
-    state.speed = 0;
-    showToast("💥 Oldinda mashina bor! To'xtang!", true);
+    if (dz > 0 && dz < 7.5 && Math.abs(c.lane - state.laneOffset) < 2.1 && state.speed > 5) {
+      state.speed = Math.min(state.speed, 8);
+      if (now - state.lastBlockToast > 2200) { state.lastBlockToast = now; showToast("⚠ Oldinda mashina", true); }
+    }
   }
 
   state.distance = Math.max(0, Math.min(LEG, state.distance + (state.speed / 3.6) * dt));
   const t = Math.min(0.999, state.distance / LEG);
-  const maxOffset = getRoadWidthAtT(t) / 2 - 1.65;
-  state.laneOffset = Math.max(-maxOffset, Math.min(maxOffset, state.laneOffset + state.steer * (state.speed / 45) * dt * 2.6));
+  const maxOff = getRoadWidthAtT(t) / 2 - 1.65;
+  state.laneOffset = Math.max(-maxOff, Math.min(maxOff, state.laneOffset + state.steer * (state.speed / 45) * dt * 2.6));
 
-  const posOnCurve = roadCurve.getPointAt(t);
-  const tangent = roadCurve.getTangentAt(t).normalize();
-  const rightVec = new THREE.Vector3().crossVectors(tangent, new THREE.Vector3(0, 1, 0)).normalize();
-  const busWorldPos = posOnCurve.clone().addScaledVector(rightVec, state.laneOffset);
+  const pos = roadCurve.getPointAt(t), tan = roadCurve.getTangentAt(t).normalize();
+  const rightVec = new THREE.Vector3().crossVectors(tan, new THREE.Vector3(0, 1, 0)).normalize();
+  const busPos = pos.clone().addScaledVector(rightVec, state.laneOffset);
 
-  busGroup.position.copy(busWorldPos);
-  busGroup.lookAt(posOnCurve.clone().addScaledVector(tangent, 12).addScaledVector(rightVec, state.laneOffset));
+  busGroup.position.copy(busPos);
+  busGroup.lookAt(pos.clone().addScaledVector(tan, 12).addScaledVector(rightVec, state.laneOffset));
   busGroup.rotateY(Math.PI);
   busExterior.visible = state.exteriorCam;
-  cabFrame.visible = !state.exteriorCam;
   wheelMesh.rotation.z = -state.steer * 2.2;
   busWheels.forEach(w => { w.rotation.x -= (state.speed / 3.6) * dt * 1.8; });
 
@@ -742,27 +479,23 @@ function animate(now) {
     const c = aiCars[i];
     let targetSpeed = c.baseSpeed;
     for (let j = 0; j < aiCars.length; j++) {
-      if (i === j) continue;
-      const other = aiCars[j];
-      if (other.dir !== c.dir) continue;
-      const gap = (other.dist - c.dist) * c.dir;
+      if (i === j || aiCars[j].dir !== c.dir) continue;
+      const gap = (aiCars[j].dist - c.dist) * c.dir;
       if (gap > 0 && gap < 14) { targetSpeed = 0; break; }
     }
     const busGap = (state.distance - c.dist) * c.dir;
-    if (busGap > 0 && busGap < 16 && Math.abs(state.laneOffset - c.lane) < 2.5) targetSpeed = 0;
+    if (busGap > 0 && busGap < 15 && Math.abs(state.laneOffset - c.lane) < 2.4) targetSpeed = 0;
     for (const tl of TRAFFIC_LIGHTS) {
       const lGap = (tl.pos - c.dist) * c.dir;
       if (lGap > 2 && lGap < 18 && getLightColor(tl) === "RED") { targetSpeed = 0; break; }
     }
-
     c.curSpeed += (targetSpeed - c.curSpeed) * Math.min(1, dt * 4);
     c.dist += c.curSpeed * c.dir * dt;
     if (c.dist > LEG) c.dist = 30;
     if (c.dist < 0) c.dist = LEG - 30;
 
     const ctVal = Math.max(0.001, Math.min(0.999, c.dist / LEG));
-    const cp = roadCurve.getPointAt(ctVal);
-    const ct = roadCurve.getTangentAt(ctVal).normalize();
+    const cp = roadCurve.getPointAt(ctVal), ct = roadCurve.getTangentAt(ctVal).normalize();
     const cr = new THREE.Vector3().crossVectors(ct, new THREE.Vector3(0, 1, 0)).normalize();
     c.group.position.copy(cp.clone().addScaledVector(cr, c.lane));
     c.group.lookAt(cp.clone().addScaledVector(ct, c.dir * 10).addScaledVector(cr, c.lane));
@@ -770,12 +503,12 @@ function animate(now) {
   }
 
   if (state.exteriorCam) {
-    camera.position.copy(busWorldPos.clone().addScaledVector(tangent, -15).add(new THREE.Vector3(0, 5.8, 0)));
-    camera.lookAt(busWorldPos.clone().add(new THREE.Vector3(0, 2, 0)));
+    camera.position.copy(busPos.clone().addScaledVector(tan, -15).add(new THREE.Vector3(0, 5.8, 0)));
+    camera.lookAt(busPos.clone().add(new THREE.Vector3(0, 2, 0)));
   } else {
-    const dp = busWorldPos.clone().addScaledVector(tangent, 3.6).addScaledVector(rightVec, -0.6).add(new THREE.Vector3(0, 2.35, 0));
+    const dp = busPos.clone().addScaledVector(tan, 3.6).addScaledVector(rightVec, -0.6).add(new THREE.Vector3(0, 2.35, 0));
     camera.position.copy(dp);
-    camera.lookAt(dp.clone().addScaledVector(tangent, 25).addScaledVector(rightVec, state.steer * 3).add(new THREE.Vector3(0, -0.5, 0)));
+    camera.lookAt(dp.clone().addScaledVector(tan, 25).addScaledVector(rightVec, state.steer * 3).add(new THREE.Vector3(0, -0.5, 0)));
   }
 
   const reg = [...WAYPOINTS].reverse().find(r => state.distance >= r.pos) || WAYPOINTS[0];
