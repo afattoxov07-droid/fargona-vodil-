@@ -3,320 +3,285 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Farg'ona – Vodil – Tamojni Bus Simulator (80 Bekat + Yo'lovchilar)</title>
+  <title>Farg'ona – Vodil 3D Bus Simulator</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; }
-    body {
-      background: #0b0f19;
-      color: #f8fafc;
-      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-      overflow: hidden;
-      height: 100vh;
-      width: 100vw;
-    }
-    canvas { display: block; width: 100%; height: 100%; }
+    body { overflow: hidden; background: #090d16; font-family: system-ui, -apple-system, sans-serif; color: #fff; }
+    #c { display: block; width: 100vw; height: 100vh; }
 
     .top-hud {
-      position: fixed;
-      top: 10px; left: 10px; right: 10px;
+      position: fixed; top: 10px; left: 10px; right: 10px;
       display: flex; justify-content: space-between; align-items: flex-start;
-      pointer-events: none; z-index: 10; gap: 8px;
+      pointer-events: none; z-index: 10; gap: 8px; flex-wrap: wrap;
     }
-    .hud-col { display: flex; flex-direction: column; gap: 6px; }
-    .card {
-      background: rgba(15, 23, 42, 0.86);
-      border: 1px solid rgba(148, 163, 184, 0.25);
-      border-radius: 10px; padding: 6px 11px;
-      font-size: 12px; font-weight: 600; backdrop-filter: blur(8px);
-      display: flex; align-items: center; gap: 8px;
+    .panel {
+      background: rgba(15, 23, 42, 0.8); border: 1px solid rgba(255,255,255,0.18);
+      backdrop-filter: blur(8px); border-radius: 10px; padding: 7px 12px; font-size: 12px; font-weight: 600;
     }
-    .card strong { color: #38bdf8; }
+    .panel strong { color: #38bdf8; }
 
-    .minimap {
-      background: rgba(15, 23, 42, 0.88);
-      border: 1px solid rgba(56, 189, 248, 0.4);
-      border-radius: 12px; padding: 8px 12px; width: 270px;
-      backdrop-filter: blur(8px);
-    }
-    .map-title { font-size: 10px; color: #94a3b8; text-transform: uppercase; margin-bottom: 5px; display: flex; justify-content: space-between; }
-    .map-track { position: relative; height: 8px; background: #334155; border-radius: 99px; margin: 8px 0 6px; }
-    .map-progress { position: absolute; left: 0; top: 0; bottom: 0; background: linear-gradient(90deg, #0284c7, #38bdf8); border-radius: 99px; width: 0%; }
-    .map-dot { position: absolute; top: -3px; width: 5px; height: 14px; background: #fbbf24; border-radius: 2px; transform: translateX(-50%); }
-    .map-light { position: absolute; top: -4px; width: 5px; height: 5px; background: #ef4444; border-radius: 50%; transform: translateX(-50%); }
-    .map-bus { position: absolute; top: -5px; width: 12px; height: 18px; background: #22c55e; border: 2px solid #fff; border-radius: 4px; transform: translateX(-50%); transition: left 0.1s linear; }
-    .next-stop { font-size: 11px; color: #e2e8f0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .minimap { width: 260px; }
+    .track { position: relative; height: 7px; background: #334155; border-radius: 99px; margin: 6px 0; }
+    .prog { position: absolute; left: 0; top: 0; bottom: 0; background: #38bdf8; border-radius: 99px; width: 0%; }
+    .bus-dot { position: absolute; top: -4px; width: 10px; height: 15px; background: #22c55e; border: 2px solid #fff; border-radius: 3px; transform: translateX(-50%); }
 
     .toast {
-      position: fixed; top: 78px; left: 50%; transform: translateX(-50%);
-      background: rgba(2, 132, 199, 0.94); border: 1px solid #7dd3fc; color: #fff;
-      padding: 7px 16px; border-radius: 99px; font-size: 13px; font-weight: 700;
-      opacity: 0; transition: opacity 0.2s; pointer-events: none; z-index: 40; text-align: center;
+      position: fixed; top: 82px; left: 50%; transform: translateX(-50%);
+      background: rgba(2, 132, 199, 0.94); padding: 7px 16px; border-radius: 20px;
+      font-size: 13px; font-weight: 700; opacity: 0; transition: 0.2s; pointer-events: none; z-index: 30;
     }
     .toast.show { opacity: 1; }
-    .toast.fine { background: rgba(220, 38, 38, 0.95); border-color: #fca5a5; }
-    .toast.hitch { background: rgba(22, 163, 74, 0.95); border-color: #86efac; }
+    .toast.fine { background: rgba(220, 38, 38, 0.95); }
 
     .dashboard {
-      position: fixed; bottom: 0; left: 0; right: 0;
-      background: linear-gradient(180deg, rgba(15, 23, 42, 0.94), rgba(2, 6, 23, 0.99));
-      border-top: 2px solid #334155; padding: 8px 12px;
-      display: flex; justify-content: space-between; align-items: center; gap: 8px; z-index: 30;
+      position: fixed; bottom: 0; left: 0; right: 0; padding: 10px 14px;
+      background: linear-gradient(180deg, rgba(15,23,42,0.78), rgba(2,6,23,0.96));
+      border-top: 1px solid rgba(255,255,255,0.15);
+      display: flex; justify-content: space-between; align-items: center; z-index: 20; gap: 8px; flex-wrap: wrap;
     }
     .grp { display: flex; align-items: center; gap: 6px; }
-    .steering-wrap { width: 78px; height: 78px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
-    .steering-wheel {
-      width: 74px; height: 74px; border: 8px solid #1e293b;
-      box-shadow: inset 0 0 0 2px #475569, 0 4px 12px rgba(0,0,0,0.6);
-      border-radius: 50%; position: relative; transition: transform 0.05s linear;
+    .wheel {
+      width: 64px; height: 64px; border: 7px solid #1e293b; border-radius: 50%;
+      box-shadow: inset 0 0 0 2px #64748b; position: relative; transition: transform 0.06s linear;
     }
-    .steering-wheel::before { content: ""; position: absolute; top: 50%; left: 0; right: 0; height: 7px; background: #1e293b; transform: translateY(-50%); }
-    .steering-wheel::after { content: ""; position: absolute; top: 50%; left: 50%; width: 16px; height: 16px; background: #38bdf8; border-radius: 50%; transform: translate(-50%, -50%); }
-    .gauges { display: flex; gap: 6px; align-items: center; }
-    .gauge { background: #0f172a; border: 1px solid #334155; border-radius: 10px; padding: 4px 9px; text-align: center; min-width: 64px; }
+    .wheel::before { content: ""; position: absolute; top: 50%; left: 0; right: 0; height: 6px; background: #1e293b; transform: translateY(-50%); }
+    .wheel::after { content: ""; position: absolute; top: 50%; left: 50%; width: 14px; height: 14px; background: #38bdf8; border-radius: 50%; transform: translate(-50%,-50%); }
+
+    .gauge { background: #0f172a; border: 1px solid #334155; border-radius: 8px; padding: 4px 9px; text-align: center; min-width: 62px; }
     .gauge .v { font-size: 18px; font-weight: 800; color: #38bdf8; font-variant-numeric: tabular-nums; }
-    .gauge .l { font-size: 9px; color: #94a3b8; text-transform: uppercase; }
+    .gauge .l { font-size: 9px; color: #94a3b8; }
 
     button.btn {
-      background: #1e293b; color: #e2e8f0; border: 1px solid #475569;
+      background: #1e293b; color: #fff; border: 1px solid #475569;
       border-radius: 8px; padding: 6px 9px; font-size: 11px; font-weight: 700; cursor: pointer;
     }
-    button.btn:active, button.btn.active { background: #0284c7; border-color: #38bdf8; color: #fff; }
-    button.btn.warn.active { background: #d97706; border-color: #fbbf24; }
+    button.btn.active { background: #0284c7; border-color: #38bdf8; }
     button.btn.danger.active { background: #dc2626; border-color: #f87171; }
-
     .pedal {
-      width: 50px; height: 68px; border-radius: 10px; font-size: 10px; font-weight: 800;
-      display: flex; align-items: center; justify-content: center; text-align: center;
-      border: 1px solid #475569; cursor: pointer;
+      width: 54px; height: 64px; border-radius: 10px; font-size: 10px; font-weight: 800;
+      display: flex; align-items: center; justify-content: center; text-align: center; cursor: pointer;
+      border: 1px solid rgba(255,255,255,0.2);
     }
-    .pedal.brake { background: #7f1d1d; color: #fecaca; }
-    .pedal.gas { background: #14532d; color: #bbf7d0; }
-
-    @media (max-width: 820px) {
-      .minimap { width: 175px; padding: 6px 8px; }
-      .steering-wrap { width: 56px; height: 56px; }
-      .steering-wheel { width: 52px; height: 52px; border-width: 6px; }
-      .gauge { min-width: 50px; padding: 3px 6px; }
-      .gauge .v { font-size: 14px; }
-      .pedal { width: 42px; height: 58px; font-size: 9px; }
-    }
+    .brake { background: #991b1b; }
+    .gas { background: #166534; }
   </style>
 </head>
 <body>
 
-<canvas id="gameCanvas"></canvas>
+<canvas id="c"></canvas>
 
 <div class="top-hud">
-  <div class="hud-col">
-    <div class="card">💰 <strong id="moneyVal">0 so'm</strong> | 👥 <strong id="paxVal">0/40</strong> | 🚫 Jarima: <strong id="fineVal" style="color:#f87171">0</strong></div>
-    <div class="card">
-      Hudud: <strong id="zoneVal">Farg'ona</strong> | Polosa: <strong id="laneVal">3</strong> | Limit: <strong id="limitVal">60</strong> | 🚦 <strong id="lightStatus">---</strong>
-    </div>
+  <div style="display:flex; flex-direction:column; gap:6px;">
+    <div class="panel">💰 <strong id="moneyVal">0 so'm</strong> | 👥 <strong id="paxVal">0/40</strong> | 🚫 <strong id="fineVal" style="color:#f87171">0</strong></div>
+    <div class="panel">Hudud: <strong id="regionVal">Farg'ona</strong> | Limit: <strong id="limitVal">60</strong> | 🚦 <strong id="lightVal">---</strong></div>
   </div>
-
-  <div class="minimap">
-    <div class="map-title"><span id="dirLabel">Farg'ona → Tamojni</span><span id="distKmVal">0.0 / 25.0 km</span></div>
-    <div class="map-track" id="mapTrack">
-      <div class="map-progress" id="mapProg"></div>
-      <div class="map-bus" id="mapBus"></div>
+  <div class="panel minimap">
+    <div style="display:flex; justify-content:space-between; font-size:10px; color:#cbd5e1;">
+      <span>FARG'ONA → TAMOJNI</span>
+      <span id="kmVal">0.00 / 25 km</span>
     </div>
-    <div class="next-stop" id="nextStopVal">Keyingi bekat: Farg'ona #1</div>
+    <div class="track"><div class="prog" id="prog"></div><div class="bus-dot" id="busDot"></div></div>
+    <div style="font-size:11px;" id="nextStop">Keyingi: Farg'ona #1</div>
   </div>
 </div>
 
-<div class="toast" id="toast">Xabar</div>
+<div class="toast" id="toast"></div>
 
 <div class="dashboard">
   <div class="grp">
-    <div class="steering-wrap"><div class="steering-wheel" id="wheelEl"></div></div>
+    <div class="wheel" id="wheel"></div>
     <div style="display:flex; flex-direction:column; gap:4px;">
       <div style="display:flex; gap:4px;">
-        <button class="btn" id="btnLeft">◀ A</button>
-        <button class="btn" id="btnRight">D ▶</button>
+        <button class="btn" id="bLeft">◀ A</button>
+        <button class="btn" id="bRight">D ▶</button>
       </div>
       <div style="display:flex; gap:4px;">
-        <button class="btn warn" id="btnSigL">⬅ Q</button>
-        <button class="btn warn" id="btnSigR">E ➡</button>
-      </div>
-    </div>
-  </div>
-
-  <div class="gauges">
-    <div class="gauge"><div class="v" id="speedVal">0</div><div class="l">km/h</div></div>
-    <div class="gauge"><div class="v" id="rpmVal">650</div><div class="l">RPM</div></div>
-    <div class="gauge"><div class="v" id="fuelVal">100%</div><div class="l">Yoqilg'i</div></div>
-    <div style="display:flex; flex-direction:column; gap:4px;">
-      <div style="display:flex; gap:3px;">
-        <button class="btn active" id="gearD">D</button>
-        <button class="btn" id="gearN">N</button>
-        <button class="btn" id="gearR">R</button>
-      </div>
-      <div style="display:flex; gap:3px;">
-        <button class="btn danger active" id="btnHandbrake" title="Space">P</button>
-        <button class="btn" id="btnDoor" title="O">🚪</button>
-        <button class="btn" id="btnLights" title="L">💡</button>
-        <button class="btn" id="btnWiper" title="K">🧹</button>
-        <button class="btn" id="btnHorn" title="H">📢</button>
-        <button class="btn" id="btnWeather" title="Tun/Yomg'ir">🌦️</button>
-        <button class="btn" id="btnRoundtrip" title="Borish-Qaytish (50 km)">🔁</button>
+        <button class="btn" id="bCam" title="C">📷 Kabina</button>
+        <button class="btn" id="bLight" title="L">💡</button>
+        <button class="btn" id="bWeather">🌙</button>
       </div>
     </div>
   </div>
 
   <div class="grp">
-    <div class="pedal brake" id="btnBrake">TORMOZ<br>(S)</div>
-    <div class="pedal gas" id="btnGas">GAZ<br>(W)</div>
+    <div class="gauge"><div class="v" id="spdVal">0</div><div class="l">KM/H</div></div>
+    <div class="gauge"><div class="v" id="rpmVal">650</div><div class="l">RPM</div></div>
+    <div style="display:flex; flex-direction:column; gap:4px;">
+      <div style="display:flex; gap:3px;">
+        <button class="btn active" id="gD">D</button>
+        <button class="btn" id="gN">N</button>
+        <button class="btn" id="gR">R</button>
+      </div>
+      <div style="display:flex; gap:3px;">
+        <button class="btn danger active" id="bP" title="Space">P</button>
+        <button class="btn" id="bDoor" title="O">🚪</button>
+        <button class="btn" id="bHorn" title="H">📢</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="grp">
+    <div class="pedal brake" id="bBrake">TORMOZ<br>(S)</div>
+    <div class="pedal gas" id="bGas">GAZ<br>(W)</div>
   </div>
 </div>
 
+<script src="https://unpkg.com/three@0.160.0/build/three.min.js"></script>
 <script>
-const canvas = document.getElementById("gameCanvas");
-const ctx = canvas.getContext("2d");
-
-function resize() {
-  canvas.width = window.innerWidth;
-  canvas.height = window.innerHeight;
-}
-window.addEventListener("resize", resize);
-resize();
-
-const LEG_METERS = 25000;
-
-// 9 ta HUDUD (bekat emas, joylar nomi)
+const LEG = 25000;
 const REGIONS = [
-  { name: "Farg'ona", pos: 0, lanes: 3, limit: 60 },
-  { name: "Mindonobod", pos: 3800, lanes: 3, limit: 60 },
-  { name: "O'rikzor", pos: 6800, lanes: 2, limit: 60 },
-  { name: "Shohmardonobod", pos: 9800, lanes: 2, limit: 60 },
-  { name: "No'kat", pos: 13200, lanes: 2, limit: 60 },
-  { name: "Yangichek", pos: 16500, lanes: 2, limit: 60 },
-  { name: "Uzumzor", pos: 19600, lanes: 3, limit: 60 },
-  { name: "Vodil", pos: 22400, lanes: 3, limit: 50 },
-  { name: "Tamojni", pos: 25000, lanes: 2, limit: 40 }
+  { name: "Farg'ona", pos: 0, limit: 60 },
+  { name: "Mindonobod", pos: 3800, limit: 60 },
+  { name: "O'rikzor", pos: 6800, limit: 60 },
+  { name: "Shohmardonobod", pos: 9800, limit: 60 },
+  { name: "No'kat", pos: 13200, limit: 60 },
+  { name: "Yangichek", pos: 16500, limit: 60 },
+  { name: "Uzumzor", pos: 19600, limit: 60 },
+  { name: "Vodil", pos: 22400, limit: 50 },
+  { name: "Tamojni", pos: 25000, limit: 40 }
 ];
 
-// Har bir ikki hudud orasida 10 tadan BEKAT (jami 80 ta bekat)
 const STOPS = [];
 for (let i = 0; i < REGIONS.length - 1; i++) {
-  const start = REGIONS[i].pos;
-  const end = REGIONS[i + 1].pos;
-  const step = (end - start) / 10;
+  const s = REGIONS[i].pos, e = REGIONS[i+1].pos, step = (e - s) / 10;
   for (let j = 1; j <= 10; j++) {
-    const pos = Math.round(start + step * (j - 0.5));
-    const h = Math.abs(Math.sin(pos * 19.31) * 43758.5) % 1;
-    STOPS.push({
-      name: `${REGIONS[i].name} bekat #${j}`,
-      pos,
-      waiting: 2 + Math.floor(h * 5),
-      drop: Math.floor(h * 3),
-      visited: false
-    });
+    STOPS.push({ name: `${REGIONS[i].name} #${j}`, pos: Math.round(s + step*(j-0.5)), waiting: 2 + ((i+j)%5), visited: false });
   }
 }
 
-// Bekatsiz yo'lovchilar (qo'l ko'tarib to'xtatadigan odamlar)
 const HITCHHIKERS = [];
-for (let pos = 180; pos < LEG_METERS - 150; pos += 420) {
-  const h = Math.abs(Math.sin(pos * 7.77) * 12345.6) % 1;
-  if (h > 0.35) {
-    HITCHHIKERS.push({
-      pos: pos + Math.round(h * 180),
-      count: 1 + (Math.floor(h * 10) % 2),
-      picked: false
-    });
-  }
+for (let p = 220; p < LEG - 200; p += 450) {
+  HITCHHIKERS.push({ pos: p, count: 1 + (p % 2), picked: false });
 }
-
-const RADARS = [
-  { pos: 2500, limit: 60, triggered: false },
-  { pos: 8200, limit: 60, triggered: false },
-  { pos: 15000, limit: 60, triggered: false },
-  { pos: 21000, limit: 60, triggered: false },
-  { pos: 23800, limit: 50, triggered: false }
-];
-
-const TRAFFIC_LIGHTS = [
-  { pos: 650, cycle: 16, fined: false },
-  { pos: 4300, cycle: 18, fined: false },
-  { pos: 7400, cycle: 16, fined: false },
-  { pos: 10400, cycle: 18, fined: false },
-  { pos: 13800, cycle: 16, fined: false },
-  { pos: 17100, cycle: 18, fined: false },
-  { pos: 20200, cycle: 16, fined: false },
-  { pos: 23100, cycle: 16, fined: false }
-];
-
-const SHOP_LABELS = ["Oziq-ovqat", "Choyxona", "Avto ehtiyot", "Do'kon", "Market", "Nonvoyxona"];
-const BUILDINGS = [];
-for (let pos = 120; pos < LEG_METERS; pos += 55) {
-  const hash = Math.abs(Math.sin(pos * 12.9898) * 43758.5453) % 1;
-  const isShop = hash > 0.72;
-  const side = (Math.floor(pos / 55) % 2 === 0) ? -1 : 1;
-  const roofColors = ["#991b1b", "#1e3a8a", "#78350f", "#374151", "#065f46"];
-  const wallColors = ["#f1f5f9", "#fde68a", "#fed7aa", "#e2e8f0", "#dbeafe"];
-  BUILDINGS.push({
-    pos, side, isShop,
-    label: isShop ? SHOP_LABELS[Math.floor(hash * 100) % SHOP_LABELS.length] : "Hovli",
-    wallColor: wallColors[Math.floor(hash * 31) % wallColors.length],
-    roofColor: roofColors[Math.floor(hash * 17) % roofColors.length],
-    widthScale: 0.85 + (hash * 0.45),
-    heightScale: isShop ? 1.18 : (0.8 + hash * 0.35)
-  });
-}
-
-// Mini-xaritaga 9 ta hudud va svetoforlar
-const mapTrack = document.getElementById("mapTrack");
-REGIONS.forEach(r => {
-  const dot = document.createElement("div");
-  dot.className = "map-dot";
-  dot.style.left = (r.pos / LEG_METERS * 100) + "%";
-  dot.title = r.name;
-  mapTrack.appendChild(dot);
-});
-TRAFFIC_LIGHTS.forEach(tl => {
-  const ld = document.createElement("div");
-  ld.className = "map-light";
-  ld.style.left = (tl.pos / LEG_METERS * 100) + "%";
-  mapTrack.appendChild(ld);
-});
 
 const state = {
-  speed: 0, rpm: 650, fuel: 100,
-  totalDistance: 0,
-  roundtripMode: false,
-  returning: false,
-  laneX: 0.3, steer: 0, gear: "D",
-  handbrake: true, doorsOpen: false, lightsOn: false,
-  wipersOn: false, wiperPhase: 0, sigL: false, sigR: false,
-  weatherMode: 0, passengers: 0, money: 0, fines: 0, fare: 4000,
-  keys: {}, mGas: false, mBrake: false, mLeft: false, mRight: false,
-  blinkTimer: 0, time: 0,
-  aiCars: [
-    { dist: 140, lane: -0.45, speed: 48, color: "#ef4444" },
-    { dist: 330, lane: 0.45, speed: 42, color: "#3b82f6" },
-    { dist: 560, lane: -0.45, speed: 55, color: "#eab308" }
-  ],
-  rainDrops: Array.from({ length: 90 }, () => ({ x: Math.random(), y: Math.random(), s: 0.8 + Math.random() * 1.4 }))
+  distance: 0, x: 2.2, speed: 0, steer: 0, rpm: 650, time: 0,
+  gear: "D", handbrake: true, doorOpen: false, lights: false, night: false,
+  exteriorCam: false, pax: 0, money: 0, fines: 0,
+  keys: {}, mGas: false, mBrake: false, mLeft: false, mRight: false
 };
 
-function getRoutePos() {
-  if (!state.returning) return state.totalDistance;
-  return Math.max(0, LEG_METERS - (state.totalDistance - LEG_METERS));
-}
+const canvas = document.getElementById("c");
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
 
-function getCurrentRegion(pos) {
-  let cur = REGIONS[0];
-  for (const r of REGIONS) {
-    if (pos >= r.pos) cur = r;
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x87ceeb);
+scene.fog = new THREE.Fog(0x87ceeb, 55, 240);
+
+const camera = new THREE.PerspectiveCamera(65, window.innerWidth / window.innerHeight, 0.1, 320);
+
+const hemiLight = new THREE.HemisphereLight(0xffffff, 0x3f6212, 0.9);
+scene.add(hemiLight);
+const sun = new THREE.DirectionalLight(0xfff5e0, 1.2);
+sun.position.set(40, 80, 30);
+scene.add(sun);
+
+function makeRoadTexture() {
+  const cv = document.createElement("canvas");
+  cv.width = 512; cv.height = 512;
+  const g = cv.getContext("2d");
+  g.fillStyle = "#2b303a"; g.fillRect(0, 0, 512, 512);
+  for (let i = 0; i < 4000; i++) {
+    const v = 35 + ((i * 17) % 24);
+    g.fillStyle = `rgb(${v},${v},${v+4})`;
+    g.fillRect((i * 73) % 512, (i * 139) % 512, 2, 2);
   }
-  return cur;
+  g.fillStyle = "#f1f5f9";
+  g.fillRect(14, 0, 10, 512);
+  g.fillRect(488, 0, 10, 512);
+  g.fillStyle = "#fbbf24";
+  for (let y = 0; y < 512; y += 128) g.fillRect(252, y, 8, 70);
+  const tex = new THREE.CanvasTexture(cv);
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(1, 200);
+  return tex;
 }
 
-function getLightColor(tl) {
-  const t = state.time % tl.cycle;
-  if (t < tl.cycle * 0.45) return "RED";
-  if (t < tl.cycle * 0.53) return "YELLOW";
-  return "GREEN";
+const road = new THREE.Mesh(
+  new THREE.PlaneGeometry(12, 4000),
+  new THREE.MeshStandardMaterial({ map: makeRoadTexture(), roughness: 0.9 })
+);
+road.rotation.x = -Math.PI / 2;
+road.position.z = -1900;
+scene.add(road);
+
+const ground = new THREE.Mesh(
+  new THREE.PlaneGeometry(500, 4000),
+  new THREE.MeshStandardMaterial({ color: 0x3b6e22, roughness: 1 })
+);
+ground.rotation.x = -Math.PI / 2;
+ground.position.set(0, -0.05, -1900);
+scene.add(ground);
+
+const busGroup = new THREE.Group();
+const busBody = new THREE.Mesh(
+  new THREE.BoxGeometry(2.6, 2.8, 10),
+  new THREE.MeshStandardMaterial({ color: 0xf8fafc, metalness: 0.25, roughness: 0.45 })
+);
+busBody.position.set(0, 1.8, 0);
+busGroup.add(busBody);
+
+const headLightL = new THREE.SpotLight(0xfff5cc, 0, 65, Math.PI / 5, 0.5);
+headLightL.position.set(-0.9, 1.2, -5.1);
+headLightL.target.position.set(-0.9, 0, -28);
+busGroup.add(headLightL, headLightL.target);
+
+const headLightR = new THREE.SpotLight(0xfff5cc, 0, 65, Math.PI / 5, 0.5);
+headLightR.position.set(0.9, 1.2, -5.1);
+headLightR.target.position.set(0.9, 0, -28);
+busGroup.add(headLightR, headLightR.target);
+
+const wheelMesh = new THREE.Mesh(
+  new THREE.TorusGeometry(0.28, 0.04, 8, 20),
+  new THREE.MeshStandardMaterial({ color: 0x111827 })
+);
+wheelMesh.position.set(-0.6, 1.45, -4.1);
+wheelMesh.rotation.x = -0.35;
+busGroup.add(wheelMesh);
+scene.add(busGroup);
+
+const props = [];
+const trunkGeo = new THREE.CylinderGeometry(0.18, 0.25, 3, 6);
+const trunkMat = new THREE.MeshStandardMaterial({ color: 0x5c3a21 });
+const leafGeo = new THREE.DodecahedronGeometry(1.7);
+const leafMat = new THREE.MeshStandardMaterial({ color: 0x1f6b2e });
+const houseMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0 });
+const shopMat = new THREE.MeshStandardMaterial({ color: 0x0284c7 });
+const roofMat = new THREE.MeshStandardMaterial({ color: 0x7f1d1d });
+
+for (let i = 0; i < 65; i++) {
+  const g = new THREE.Group();
+  const side = (i % 2 === 0) ? -1 : 1;
+  const tr = new THREE.Mesh(trunkGeo, trunkMat); tr.position.set(side * 8.2, 1.5, 0);
+  const lf = new THREE.Mesh(leafGeo, leafMat); lf.position.set(side * 8.2, 4, 0);
+  g.add(tr, lf);
+  if (i % 2 === 0) {
+    const isShop = i % 6 === 0;
+    const hMesh = new THREE.Mesh(new THREE.BoxGeometry(6, isShop ? 4.2 : 3.5, 6), isShop ? shopMat : houseMat);
+    hMesh.position.set(side * 14.5, (isShop ? 4.2 : 3.5) / 2, 0);
+    const rMesh = new THREE.Mesh(new THREE.ConeGeometry(4.6, 2, 4), roofMat);
+    rMesh.position.set(side * 14.5, (isShop ? 4.2 : 3.5) + 1, 0);
+    rMesh.rotation.y = Math.PI / 4;
+    g.add(hMesh, rMesh);
+  }
+  g.position.z = -i * 22;
+  scene.add(g);
+  props.push(g);
+}
+
+const aiCars = [];
+const carColors = [0xef4444, 0x3b82f6, 0xeab308, 0xf8fafc];
+for (let i = 0; i < 5; i++) {
+  const lane = i % 2 === 0 ? -2.8 : 2.8;
+  const cm = new THREE.Mesh(
+    new THREE.BoxGeometry(1.9, 1.2, 4.2),
+    new THREE.MeshStandardMaterial({ color: carColors[i % carColors.length], metalness: 0.4, roughness: 0.3 })
+  );
+  cm.position.set(lane, 0.7, -45 - i * 55);
+  scene.add(cm);
+  aiCars.push({ mesh: cm, lane, speed: lane < 0 ? -13 : 11 });
 }
 
 const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
@@ -330,12 +295,12 @@ function playBeep(freq, dur, type = "sine", vol = 0.08) {
 }
 
 const toastEl = document.getElementById("toast");
-let toastT;
-function showToast(msg, mode = "") {
+let tOut;
+function showToast(msg, fine = false) {
   toastEl.textContent = msg;
-  toastEl.className = "toast show" + (mode ? " " + mode : "");
-  clearTimeout(toastT);
-  toastT = setTimeout(() => toastEl.classList.remove("show"), 2600);
+  toastEl.className = "toast show" + (fine ? " fine" : "");
+  clearTimeout(tOut);
+  tOut = setTimeout(() => toastEl.classList.remove("show"), 2300);
 }
 
 const bindHold = (id, prop) => {
@@ -345,60 +310,85 @@ const bindHold = (id, prop) => {
   el.addEventListener("mousedown", on); el.addEventListener("touchstart", on, { passive: false });
   window.addEventListener("mouseup", off); window.addEventListener("touchend", off);
 };
-bindHold("btnGas", "mGas"); bindHold("btnBrake", "mBrake");
-bindHold("btnLeft", "mLeft"); bindHold("btnRight", "mRight");
+bindHold("bGas", "mGas"); bindHold("bBrake", "mBrake");
+bindHold("bLeft", "mLeft"); bindHold("bRight", "mRight");
 
 function setGear(g) {
   state.gear = g;
-  ["D", "N", "R"].forEach(k => document.getElementById("gear" + k).classList.toggle("active", k === g));
+  ["D","N","R"].forEach(k => document.getElementById("g"+k).classList.toggle("active", k === g));
 }
-document.getElementById("gearD").onclick = () => setGear("D");
-document.getElementById("gearN").onclick = () => setGear("N");
-document.getElementById("gearR").onclick = () => setGear("R");
-
 function toggleHandbrake() {
   state.handbrake = !state.handbrake;
-  document.getElementById("btnHandbrake").classList.toggle("active", state.handbrake);
+  document.getElementById("bP").classList.toggle("active", state.handbrake);
 }
-document.getElementById("btnHandbrake").onclick = toggleHandbrake;
+function toggleCamera() {
+  state.exteriorCam = !state.exteriorCam;
+  document.getElementById("bCam").textContent = state.exteriorCam ? "📷 Tashqi" : "📷 Kabina";
+  showToast(state.exteriorCam ? "Tashqi 3D kamera" : "Kabina ichki kamera");
+}
+function toggleLights() {
+  state.lights = !state.lights;
+  document.getElementById("bLight").classList.toggle("active", state.lights);
+  const intensity = state.lights ? 4.5 : 0;
+  headLightL.intensity = intensity;
+  headLightR.intensity = intensity;
+}
+function toggleWeather() {
+  state.night = !state.night;
+  document.getElementById("bWeather").classList.toggle("active", state.night);
+  const bg = state.night ? 0x0b1222 : 0x87ceeb;
+  scene.background = new THREE.Color(bg);
+  scene.fog = new THREE.Fog(bg, 35, 210);
+  hemiLight.intensity = state.night ? 0.25 : 0.9;
+  sun.intensity = state.night ? 0.15 : 1.2;
+  if (state.night && !state.lights) toggleLights();
+}
+function toggleDoor() {
+  if (Math.abs(state.speed) > 3) { showToast("Avval to'xtang!", true); return; }
+  state.doorOpen = !state.doorOpen;
+  document.getElementById("bDoor").classList.toggle("active", state.doorOpen);
+  playBeep(175, 0.25, "sine", 0.12);
+  if (!state.doorOpen) return;
 
-function toggleDoors() {
-  if (Math.abs(state.speed) > 3) { showToast("Eshikni ochish uchun avval to'xtang!", "fine"); return; }
-  state.doorsOpen = !state.doorsOpen;
-  document.getElementById("btnDoor").classList.toggle("active", state.doorsOpen);
-  playBeep(170, 0.28, "sine", 0.12);
-  if (state.doorsOpen) checkBoarding();
+  for (const s of STOPS) {
+    if (Math.abs(state.distance - s.pos) <= 45 && !s.visited) {
+      s.visited = true;
+      const boarded = Math.min(40 - state.pax, s.waiting);
+      state.pax += boarded;
+      state.money += boarded * 4000;
+      showToast(`${s.name}: +${boarded} yo'lovchi (+${(boarded * 4000).toLocaleString()} so'm)`);
+      return;
+    }
+  }
+  for (const h of HITCHHIKERS) {
+    if (Math.abs(state.distance - h.pos) <= 35 && !h.picked) {
+      h.picked = true;
+      const boarded = Math.min(40 - state.pax, h.count);
+      state.pax += boarded;
+      state.money += boarded * 4000;
+      showToast(`✋ Bekatsiz +${boarded} yo'lovchi chiqdi!`);
+      return;
+    }
+  }
 }
-document.getElementById("btnDoor").onclick = toggleDoors;
 
-document.getElementById("btnLights").onclick = () => { state.lightsOn = !state.lightsOn; document.getElementById("btnLights").classList.toggle("active", state.lightsOn); };
-document.getElementById("btnWiper").onclick = () => { state.wipersOn = !state.wipersOn; document.getElementById("btnWiper").classList.toggle("active", state.wipersOn); };
-document.getElementById("btnSigL").onclick = () => { state.sigL = !state.sigL; if (state.sigL) state.sigR = false; updateSigUI(); };
-document.getElementById("btnSigR").onclick = () => { state.sigR = !state.sigR; if (state.sigR) state.sigL = false; updateSigUI(); };
-document.getElementById("btnHorn").onclick = () => playBeep(300, 0.32, "sawtooth", 0.08);
-document.getElementById("btnWeather").onclick = () => {
-  state.weatherMode = (state.weatherMode + 1) % 3;
-  showToast("Ob-havo: " + ["☀️ Kunduz", "🌙 Tun", "🌧️ Yomg'ir (Tun)"][state.weatherMode]);
-};
-document.getElementById("btnRoundtrip").onclick = () => {
-  state.roundtripMode = !state.roundtripMode;
-  document.getElementById("btnRoundtrip").classList.toggle("active", state.roundtripMode);
-  showToast(state.roundtripMode ? "Rejim: Borish-Qaytish (50 km)" : "Rejim: Bir tomonlama (25 km)");
-};
-function updateSigUI() {
-  document.getElementById("btnSigL").classList.toggle("active", state.sigL);
-  document.getElementById("btnSigR").classList.toggle("active", state.sigR);
-}
+document.getElementById("gD").onclick = () => setGear("D");
+document.getElementById("gN").onclick = () => setGear("N");
+document.getElementById("gR").onclick = () => setGear("R");
+document.getElementById("bP").onclick = toggleHandbrake;
+document.getElementById("bCam").onclick = toggleCamera;
+document.getElementById("bLight").onclick = toggleLights;
+document.getElementById("bWeather").onclick = toggleWeather;
+document.getElementById("bDoor").onclick = toggleDoor;
+document.getElementById("bHorn").onclick = () => playBeep(300, 0.3, "sawtooth", 0.08);
 
 window.addEventListener("keydown", e => {
   const k = e.key.toLowerCase();
   state.keys[k] = true;
   if (k === " ") { e.preventDefault(); toggleHandbrake(); }
-  if (k === "o") toggleDoors();
-  if (k === "l") document.getElementById("btnLights").click();
-  if (k === "k") document.getElementById("btnWiper").click();
-  if (k === "q") document.getElementById("btnSigL").click();
-  if (k === "e") document.getElementById("btnSigR").click();
+  if (k === "c") toggleCamera();
+  if (k === "l") toggleLights();
+  if (k === "o") toggleDoor();
   if (k === "h") playBeep(300, 0.25, "sawtooth", 0.08);
   if (k === "1") setGear("D");
   if (k === "2") setGear("N");
@@ -406,47 +396,18 @@ window.addEventListener("keydown", e => {
 });
 window.addEventListener("keyup", e => { state.keys[e.key.toLowerCase()] = false; });
 
-function checkBoarding() {
-  const pos = getRoutePos();
-  // 1) Rasmiy bekatda yo'lovchi olish/tushirish
-  for (const stop of STOPS) {
-    if (Math.abs(pos - stop.pos) <= 50 && !stop.visited) {
-      stop.visited = true;
-      const dropped = Math.min(state.passengers, stop.drop);
-      state.passengers -= dropped;
-      const boarded = Math.min(40 - state.passengers, stop.waiting);
-      state.passengers += boarded;
-      const earned = boarded * state.fare;
-      state.money += earned;
-      showToast(`${stop.name}: -${dropped} tushdi, +${boarded} chiqdi (+${earned.toLocaleString()} so'm)`);
-      return;
-    }
-  }
-  // 2) Bekatsiz qo'l ko'targan yo'lovchini olish
-  for (const hh of HITCHHIKERS) {
-    if (Math.abs(pos - hh.pos) <= 45 && !hh.picked) {
-      hh.picked = true;
-      const boarded = Math.min(40 - state.passengers, hh.count);
-      state.passengers += boarded;
-      const earned = boarded * state.fare;
-      state.money += earned;
-      showToast(`✋ Yo'l chetidan +${boarded} yo'lovchi chiqdi (+${earned.toLocaleString()} so'm)`, "hitch");
-      return;
-    }
-  }
-}
+window.addEventListener("resize", () => {
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+});
 
 let lastT = performance.now();
-function loop(now) {
+function animate(now) {
   const dt = Math.min(0.05, (now - lastT) / 1000);
   lastT = now;
-  update(dt);
-  draw();
-  requestAnimationFrame(loop);
-}
-
-function update(dt) {
   state.time += dt;
+
   const gas = state.keys["w"] || state.keys["arrowup"] || state.mGas;
   const brake = state.keys["s"] || state.keys["arrowdown"] || state.mBrake;
   const left = state.keys["a"] || state.keys["arrowleft"] || state.mLeft;
@@ -455,297 +416,70 @@ function update(dt) {
   const targetSteer = (right ? 1 : 0) - (left ? 1 : 0);
   state.steer += (targetSteer - state.steer) * Math.min(1, dt * 8);
 
-  if (state.handbrake || state.doorsOpen) {
+  if (state.handbrake || state.doorOpen) {
     state.speed *= Math.max(0, 1 - dt * 5);
     if (Math.abs(state.speed) < 0.2) state.speed = 0;
+  } else if (gas) {
+    if (state.gear === "D") state.speed = Math.min(95, state.speed + dt * 16);
+    if (state.gear === "R") state.speed = Math.max(-25, state.speed - dt * 11);
+  } else if (brake) {
+    state.speed = state.speed > 0 ? Math.max(0, state.speed - dt * 32) : Math.min(0, state.speed + dt * 28);
   } else {
-    if (gas && state.fuel > 0) {
-      if (state.gear === "D") state.speed = Math.min(95, state.speed + dt * 16);
-      if (state.gear === "R") state.speed = Math.max(-25, state.speed - dt * 11);
-      state.fuel = Math.max(0, state.fuel - dt * 0.015);
-    } else if (brake) {
-      if (state.speed > 0) state.speed = Math.max(0, state.speed - dt * 32);
-      if (state.speed < 0) state.speed = Math.min(0, state.speed + dt * 28);
-    } else {
-      state.speed *= Math.max(0, 1 - dt * 0.6);
-    }
+    state.speed *= Math.max(0, 1 - dt * 0.65);
   }
 
-  const maxTotal = state.roundtripMode ? LEG_METERS * 2 : LEG_METERS;
-  state.totalDistance = Math.max(0, Math.min(maxTotal, state.totalDistance + (state.speed / 3.6) * dt));
+  state.distance = Math.max(0, Math.min(LEG, state.distance + (state.speed / 3.6) * dt));
+  state.x = Math.max(-4.3, Math.min(4.3, state.x + state.steer * (state.speed / 45) * dt * 2.6));
 
-  if (state.roundtripMode && !state.returning && state.totalDistance >= LEG_METERS) {
-    state.returning = true;
-    STOPS.forEach(s => s.visited = false);
-    HITCHHIKERS.forEach(h => h.picked = false);
-    RADARS.forEach(r => r.triggered = false);
-    TRAFFIC_LIGHTS.forEach(t => t.fined = false);
-    showToast("🔁 Tamojni! Qaytish yo'nalishi: Tamojni → Farg'ona");
+  busGroup.position.set(state.x, 0, -state.distance);
+  busGroup.rotation.y = -state.steer * 0.04;
+  busBody.visible = state.exteriorCam;
+  wheelMesh.rotation.z = -state.steer * 2.2;
+
+  for (let i = 0; i < props.length; i++) {
+    const baseZ = -i * 22;
+    const cycle = Math.floor((state.distance - baseZ) / (props.length * 22));
+    props[i].position.z = baseZ - cycle * props.length * 22;
   }
 
-  const pos = getRoutePos();
-  state.laneX = Math.max(-0.92, Math.min(0.92, state.laneX + state.steer * (state.speed / 50) * dt * 1.5));
-
-  for (const r of RADARS) {
-    if (!r.triggered && Math.abs(pos - r.pos) < 35) {
-      r.triggered = true;
-      if (state.speed > r.limit + 5) {
-        state.fines += 1;
-        state.money = Math.max(0, state.money - 15000);
-        playBeep(620, 0.25, "square", 0.1);
-        showToast(`📸 RADAR! Limit ${r.limit} km/h (-15,000 so'm)`, "fine");
-      }
-    }
+  for (const c of aiCars) {
+    c.mesh.position.z -= (c.speed - state.speed / 3.6) * dt;
+    if (c.mesh.position.z > -state.distance + 20) c.mesh.position.z = -state.distance - 180;
+    if (c.mesh.position.z < -state.distance - 230) c.mesh.position.z = -state.distance + 10;
   }
 
-  let nearLightText = "---";
-  for (const tl of TRAFFIC_LIGHTS) {
-    const rel = tl.pos - pos;
-    const col = getLightColor(tl);
-    if (rel > -10 && rel < 120) nearLightText = col === "RED" ? "QIZIL" : (col === "YELLOW" ? "SARIQ" : "YASHIL");
-    if (!tl.fined && rel < -2 && rel > -28 && col === "RED" && state.speed > 5) {
-      tl.fined = true;
-      state.fines += 1;
-      state.money = Math.max(0, state.money - 25000);
-      playBeep(520, 0.3, "square", 0.12);
-      showToast("🚦 QIZIL SVETOFOR! Jarima -25,000 so'm", "fine");
-    }
+  if (state.exteriorCam) {
+    camera.position.set(state.x, 5.2, -state.distance + 14.5);
+    camera.lookAt(state.x, 1.8, -state.distance - 10);
+  } else {
+    camera.position.set(state.x - 0.6, 2.25, -state.distance - 3.6);
+    camera.lookAt(state.x - 0.45 + state.steer * 1.8, 1.75, -state.distance - 25);
   }
 
-  for (const c of state.aiCars) {
-    c.dist += ((c.lane < 0 ? -c.speed : c.speed) - state.speed) / 3.6 * dt;
-    if (c.dist < -60) c.dist = 360 + Math.random() * 140;
-    if (c.dist > 520) c.dist = 100 + Math.random() * 100;
-  }
+  const reg = [...REGIONS].reverse().find(r => state.distance >= r.pos) || REGIONS[0];
+  const next = STOPS.find(s => s.pos > state.distance + 10) || STOPS[STOPS.length - 1];
+  const lightCycle = state.time % 16;
+  const lightText = lightCycle < 7 ? "QIZIL" : (lightCycle < 9 ? "SARIQ" : "YASHIL");
 
-  if (state.wipersOn) state.wiperPhase += dt * 4.5;
-  state.rpm += ((650 + Math.abs(state.speed) * 24 + (gas ? 400 : 0)) - state.rpm) * Math.min(1, dt * 6);
-  state.blinkTimer += dt;
-
-  const region = getCurrentRegion(pos);
-  const nextStop = state.returning
-    ? ([...STOPS].reverse().find(s => s.pos < pos - 15) || STOPS[0])
-    : (STOPS.find(s => s.pos > pos + 15) || STOPS[STOPS.length - 1]);
-
-  document.getElementById("speedVal").textContent = Math.round(Math.abs(state.speed));
+  state.rpm += ((650 + Math.abs(state.speed) * 24 + (gas ? 360 : 0)) - state.rpm) * Math.min(1, dt * 6);
+  document.getElementById("spdVal").textContent = Math.round(Math.abs(state.speed));
   document.getElementById("rpmVal").textContent = Math.round(state.rpm);
-  document.getElementById("fuelVal").textContent = Math.round(state.fuel) + "%";
   document.getElementById("moneyVal").textContent = state.money.toLocaleString() + " so'm";
-  document.getElementById("paxVal").textContent = state.passengers + "/40";
+  document.getElementById("paxVal").textContent = state.pax + "/40";
   document.getElementById("fineVal").textContent = state.fines;
-  document.getElementById("zoneVal").textContent = region.name;
-  document.getElementById("laneVal").textContent = region.lanes;
-  document.getElementById("limitVal").textContent = region.limit;
-  document.getElementById("lightStatus").textContent = nearLightText;
-  document.getElementById("dirLabel").textContent = state.returning ? "Tamojni → Farg'ona" : "Farg'ona → Tamojni";
-  document.getElementById("distKmVal").textContent = `${(state.totalDistance / 1000).toFixed(2)} / ${(maxTotal / 1000).toFixed(0)} km`;
-  document.getElementById("mapProg").style.width = (pos / LEG_METERS * 100) + "%";
-  document.getElementById("mapBus").style.left = (pos / LEG_METERS * 100) + "%";
-  document.getElementById("nextStopVal").textContent = `Keyingi: ${nextStop.name} (${Math.round(Math.abs(nextStop.pos - pos))} m)`;
-  document.getElementById("wheelEl").style.transform = `rotate(${state.steer * 140}deg)`;
+  document.getElementById("regionVal").textContent = reg.name;
+  document.getElementById("limitVal").textContent = reg.limit;
+  document.getElementById("lightVal").textContent = lightText;
+  document.getElementById("kmVal").textContent = `${(state.distance / 1000).toFixed(2)} / 25 km`;
+  document.getElementById("prog").style.width = (state.distance / LEG * 100) + "%";
+  document.getElementById("busDot").style.left = (state.distance / LEG * 100) + "%";
+  document.getElementById("nextStop").textContent = `Keyingi: ${next.name} (${Math.round(next.pos - state.distance)} m)`;
+  document.getElementById("wheel").style.transform = `rotate(${state.steer * 135}deg)`;
+
+  renderer.render(scene, camera);
+  requestAnimationFrame(animate);
 }
-
-function draw() {
-  const w = canvas.width, h = canvas.height;
-  const horizonY = h * 0.41;
-  const isNight = state.weatherMode >= 1;
-  const isRain = state.weatherMode === 2;
-  const pos = getRoutePos();
-
-  const sky = ctx.createLinearGradient(0, 0, 0, horizonY);
-  sky.addColorStop(0, isNight ? "#020617" : "#0284c7");
-  sky.addColorStop(1, isNight ? "#0f172a" : "#bae6fd");
-  ctx.fillStyle = sky; ctx.fillRect(0, 0, w, horizonY);
-
-  ctx.fillStyle = isNight ? "#0f172a" : "#64748b";
-  ctx.beginPath();
-  ctx.moveTo(0, horizonY);
-  ctx.lineTo(w * 0.15, horizonY - 70); ctx.lineTo(w * 0.32, horizonY - 30);
-  ctx.lineTo(w * 0.55, horizonY - 95); ctx.lineTo(w * 0.78, horizonY - 45);
-  ctx.lineTo(w, horizonY - 80); ctx.lineTo(w, horizonY);
-  ctx.closePath(); ctx.fill();
-
-  ctx.fillStyle = isNight ? "#052e16" : "#15803d";
-  ctx.fillRect(0, horizonY, w, h - horizonY);
-
-  const roadTopW = w * 0.11, roadBotW = w * 1.15;
-  const cx = w / 2 - state.laneX * (w * 0.24);
-  ctx.fillStyle = isNight ? "#111827" : "#334155";
-  ctx.beginPath();
-  ctx.moveTo(cx - roadTopW / 2, horizonY); ctx.lineTo(cx + roadTopW / 2, horizonY);
-  ctx.lineTo(cx + roadBotW / 2, h); ctx.lineTo(cx - roadBotW / 2, h);
-  ctx.closePath(); ctx.fill();
-
-  const offset = (pos * 0.15) % 1;
-  ctx.strokeStyle = "#f8fafc";
-  for (let i = 0; i < 12; i++) {
-    const t1 = (i + offset) / 12, t2 = (i + offset + 0.45) / 12;
-    if (t2 > 1) continue;
-    const y1 = horizonY + Math.pow(t1, 1.85) * (h - horizonY);
-    const y2 = horizonY + Math.pow(t2, 1.85) * (h - horizonY);
-    ctx.lineWidth = 2 + t1 * 6;
-    ctx.beginPath(); ctx.moveTo(cx, y1); ctx.lineTo(cx, y2); ctx.stroke();
-  }
-
-  for (const b of BUILDINGS) {
-    const rel = b.pos - pos;
-    if (rel > 8 && rel < 260) {
-      const p = 1 - rel / 260;
-      const y = horizonY + Math.pow(p, 1.9) * (h - horizonY);
-      const halfW = roadTopW / 2 + p * (roadBotW / 2 - roadTopW / 2);
-      const bw = (18 + p * 92) * b.widthScale;
-      const bh = (14 + p * 66) * b.heightScale;
-      const bx = cx + b.side * (halfW + bw * 0.68);
-
-      ctx.fillStyle = isNight ? "#334155" : b.wallColor;
-      ctx.fillRect(bx - bw / 2, y - bh, bw, bh);
-      ctx.fillStyle = b.roofColor;
-      ctx.beginPath();
-      ctx.moveTo(bx - bw * 0.58, y - bh); ctx.lineTo(bx, y - bh - bh * 0.34); ctx.lineTo(bx + bw * 0.58, y - bh);
-      ctx.closePath(); ctx.fill();
-
-      if (b.isShop) {
-        ctx.fillStyle = isNight ? "#fef08a" : "#0284c7";
-        ctx.fillRect(bx - bw * 0.44, y - bh * 0.92, bw * 0.88, bh * 0.24);
-        ctx.fillStyle = isNight ? "#0f172a" : "#fff";
-        ctx.font = `bold ${Math.max(8, Math.round(7 + p * 8))}px sans-serif`;
-        ctx.textAlign = "center"; ctx.fillText(b.label, bx, y - bh * 0.75);
-      } else {
-        ctx.fillStyle = isNight ? "#fde047" : "#1e293b";
-        ctx.fillRect(bx - bw * 0.22, y - bh * 0.58, bw * 0.18, bh * 0.22);
-        ctx.fillRect(bx + bw * 0.06, y - bh * 0.58, bw * 0.18, bh * 0.22);
-      }
-      ctx.textAlign = "left";
-    }
-  }
-
-  const treeBase = Math.floor(pos / 35) * 35;
-  for (let d = treeBase; d < treeBase + 240; d += 35) {
-    const rel = d - pos;
-    if (rel <= 6) continue;
-    const p = 1 - rel / 240;
-    const y = horizonY + Math.pow(p, 1.9) * (h - horizonY);
-    const halfW = roadTopW / 2 + p * (roadBotW / 2 - roadTopW / 2);
-    const sz = 9 + p * 46;
-    for (const side of [-1, 1]) {
-      const tx = cx + side * (halfW + sz * 0.35);
-      ctx.fillStyle = "#5c3a21";
-      ctx.fillRect(tx - sz * 0.07, y - sz * 0.8, sz * 0.14, sz * 0.8);
-      ctx.fillStyle = isNight ? "#14532d" : "#166534";
-      ctx.beginPath(); ctx.arc(tx, y - sz * 1.05, sz * 0.38, 0, Math.PI * 2); ctx.fill();
-    }
-  }
-
-  // Qo'l ko'tarib turgan bekatsiz yo'lovchilar
-  for (const hh of HITCHHIKERS) {
-    if (hh.picked) continue;
-    const rel = hh.pos - pos;
-    if (rel > 2 && rel < 190) {
-      const p = 1 - rel / 190;
-      const y = horizonY + Math.pow(p, 1.9) * (h - horizonY);
-      const halfW = roadTopW / 2 + p * (roadBotW / 2 - roadTopW / 2);
-      const x = cx + halfW * 0.90;
-      const s = 6 + p * 28;
-      // Gavda
-      ctx.fillStyle = "#38bdf8";
-      ctx.fillRect(x - s * 0.25, y - s * 1.1, s * 0.5, s * 0.8);
-      // Bosh
-      ctx.fillStyle = "#fde68a";
-      ctx.beginPath(); ctx.arc(x, y - s * 1.35, s * 0.25, 0, Math.PI * 2); ctx.fill();
-      // Qo'l ko'targan ishora
-      ctx.strokeStyle = "#fde68a"; ctx.lineWidth = Math.max(2, s * 0.14);
-      ctx.beginPath(); ctx.moveTo(x - s * 0.2, y - s * 0.95); ctx.lineTo(x - s * 0.65, y - s * 1.65); ctx.stroke();
-      ctx.fillStyle = "#fff"; ctx.font = `bold ${Math.max(9, Math.round(9 + p * 7))}px sans-serif`;
-      ctx.fillText("✋", x - s * 0.4, y - s * 1.9);
-    }
-  }
-
-  for (const tl of TRAFFIC_LIGHTS) {
-    const rel = tl.pos - pos;
-    if (rel > 2 && rel < 220) {
-      const p = 1 - rel / 220;
-      const y = horizonY + Math.pow(p, 1.9) * (h - horizonY);
-      const halfW = roadTopW / 2 + p * (roadBotW / 2 - roadTopW / 2);
-      const sx = cx + halfW * 0.92;
-      const sh = 24 + p * 92;
-      const col = getLightColor(tl);
-      ctx.fillStyle = "#1e293b"; ctx.fillRect(sx - 2 - p * 4, y - sh, 4 + p * 8, sh);
-      const boxW = 10 + p * 18, boxH = 26 + p * 46;
-      ctx.fillStyle = "#0f172a"; ctx.fillRect(sx - boxW / 2, y - sh - boxH * 0.7, boxW, boxH);
-      const r = Math.max(2.5, (boxW * 0.28));
-      const drawLamp = (idx, active, color) => {
-        ctx.fillStyle = active ? color : "#334155";
-        ctx.beginPath(); ctx.arc(sx, y - sh - boxH * 0.7 + boxH * (0.2 + idx * 0.3), r, 0, Math.PI * 2); ctx.fill();
-      };
-      drawLamp(0, col === "RED", "#ef4444");
-      drawLamp(1, col === "YELLOW", "#facc15");
-      drawLamp(2, col === "GREEN", "#22c55e");
-    }
-  }
-
-  for (const c of state.aiCars) {
-    if (c.dist > 5 && c.dist < 220) {
-      const p = 1 - c.dist / 220;
-      const y = horizonY + Math.pow(p, 1.9) * (h - horizonY);
-      const halfW = roadTopW / 2 + p * (roadBotW / 2 - roadTopW / 2);
-      const x = cx + c.lane * halfW;
-      const cw = 12 + p * 68, ch = 8 + p * 38;
-      ctx.fillStyle = c.color; ctx.fillRect(x - cw / 2, y - ch, cw, ch);
-      ctx.fillStyle = isNight ? "#fef08a" : "#e0f2fe";
-      ctx.fillRect(x - cw * 0.36, y - ch * 0.78, cw * 0.72, ch * 0.32);
-    }
-  }
-
-  for (const stop of STOPS) {
-    const rel = stop.pos - pos;
-    if (rel > 0 && rel < 220) {
-      const p = 1 - rel / 220;
-      const y = horizonY + Math.pow(p, 1.9) * (h - horizonY);
-      const halfW = roadTopW / 2 + p * (roadBotW / 2 - roadTopW / 2);
-      const x = cx + halfW * 0.95;
-      const sz = 14 + p * 54;
-      ctx.fillStyle = stop.visited ? "#22c55e" : "#f59e0b";
-      ctx.fillRect(x, y - sz, sz * 0.5, sz);
-      ctx.fillStyle = "#fff";
-      ctx.font = `bold ${Math.max(10, Math.round(10 + p * 10))}px sans-serif`;
-      ctx.fillText(stop.name, x - 35, y - sz - 8);
-    }
-  }
-
-  if (state.lightsOn) {
-    const beam = ctx.createRadialGradient(w / 2, h - 80, 30, w / 2, horizonY + 80, w * 0.55);
-    beam.addColorStop(0, "rgba(254, 240, 138, 0.32)");
-    beam.addColorStop(1, "rgba(254, 240, 138, 0)");
-    ctx.fillStyle = beam; ctx.fillRect(0, horizonY, w, h - horizonY);
-  }
-
-  if (isRain) {
-    ctx.strokeStyle = "rgba(186, 230, 253, 0.45)"; ctx.lineWidth = 1.5;
-    for (const d of state.rainDrops) {
-      d.y = (d.y + 0.03 * d.s) % 1;
-      const rx = d.x * w, ry = d.y * h;
-      ctx.beginPath(); ctx.moveTo(rx, ry); ctx.lineTo(rx - 4, ry + 16); ctx.stroke();
-    }
-  }
-
-  if (state.wipersOn || Math.sin(state.wiperPhase) > 0.05) {
-    const ang = -0.2 + Math.abs(Math.sin(state.wiperPhase)) * 1.4;
-    ctx.strokeStyle = "#0f172a"; ctx.lineWidth = 6;
-    for (const wx of [w * 0.3, w * 0.7]) {
-      ctx.beginPath(); ctx.moveTo(wx, h - 82);
-      ctx.lineTo(wx + Math.cos(ang) * 190, h - 82 - Math.sin(ang) * 190); ctx.stroke();
-    }
-  }
-
-  const blink = Math.floor(state.blinkTimer * 2.5) % 2 === 0;
-  if (blink && (state.sigL || state.sigR)) {
-    ctx.fillStyle = "#fbbf24";
-    if (state.sigL) ctx.fillRect(16, h - 135, 22, 22);
-    if (state.sigR) ctx.fillRect(w - 38, h - 135, 22, 22);
-  }
-}
-
-requestAnimationFrame(loop);
+requestAnimationFrame(animate);
 </script>
 </body>
 </html>
