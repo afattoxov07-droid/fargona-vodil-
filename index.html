@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Farg'ona – Vodil – Tamojni Bus Simulator (25 km)</title>
+  <title>Farg'ona – Vodil – Tamojni Bus Simulator (80 Bekat + Yo'lovchilar)</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; }
     body {
@@ -18,127 +18,56 @@
 
     .top-hud {
       position: fixed;
-      top: 10px;
-      left: 10px;
-      right: 10px;
-      display: flex;
-      justify-content: space-between;
-      align-items: flex-start;
-      pointer-events: none;
-      z-index: 10;
-      gap: 8px;
+      top: 10px; left: 10px; right: 10px;
+      display: flex; justify-content: space-between; align-items: flex-start;
+      pointer-events: none; z-index: 10; gap: 8px;
     }
     .hud-col { display: flex; flex-direction: column; gap: 6px; }
     .card {
       background: rgba(15, 23, 42, 0.86);
       border: 1px solid rgba(148, 163, 184, 0.25);
-      border-radius: 10px;
-      padding: 6px 11px;
-      font-size: 12px;
-      font-weight: 600;
-      backdrop-filter: blur(8px);
-      display: flex;
-      align-items: center;
-      gap: 8px;
+      border-radius: 10px; padding: 6px 11px;
+      font-size: 12px; font-weight: 600; backdrop-filter: blur(8px);
+      display: flex; align-items: center; gap: 8px;
     }
     .card strong { color: #38bdf8; }
 
     .minimap {
       background: rgba(15, 23, 42, 0.88);
       border: 1px solid rgba(56, 189, 248, 0.4);
-      border-radius: 12px;
-      padding: 8px 12px;
-      width: 250px;
+      border-radius: 12px; padding: 8px 12px; width: 270px;
       backdrop-filter: blur(8px);
     }
     .map-title { font-size: 10px; color: #94a3b8; text-transform: uppercase; margin-bottom: 5px; display: flex; justify-content: space-between; }
-    .map-track {
-      position: relative;
-      height: 8px;
-      background: #334155;
-      border-radius: 99px;
-      margin: 8px 0 6px;
-    }
-    .map-progress {
-      position: absolute;
-      left: 0; top: 0; bottom: 0;
-      background: linear-gradient(90deg, #0284c7, #38bdf8);
-      border-radius: 99px;
-      width: 0%;
-    }
-    .map-dot {
-      position: absolute;
-      top: -2px;
-      width: 4px;
-      height: 12px;
-      background: #fbbf24;
-      border-radius: 2px;
-      transform: translateX(-50%);
-    }
-    .map-light {
-      position: absolute;
-      top: -4px;
-      width: 6px;
-      height: 6px;
-      background: #ef4444;
-      border-radius: 50%;
-      transform: translateX(-50%);
-    }
-    .map-bus {
-      position: absolute;
-      top: -5px;
-      width: 12px;
-      height: 18px;
-      background: #22c55e;
-      border: 2px solid #fff;
-      border-radius: 4px;
-      transform: translateX(-50%);
-      transition: left 0.1s linear;
-    }
+    .map-track { position: relative; height: 8px; background: #334155; border-radius: 99px; margin: 8px 0 6px; }
+    .map-progress { position: absolute; left: 0; top: 0; bottom: 0; background: linear-gradient(90deg, #0284c7, #38bdf8); border-radius: 99px; width: 0%; }
+    .map-dot { position: absolute; top: -3px; width: 5px; height: 14px; background: #fbbf24; border-radius: 2px; transform: translateX(-50%); }
+    .map-light { position: absolute; top: -4px; width: 5px; height: 5px; background: #ef4444; border-radius: 50%; transform: translateX(-50%); }
+    .map-bus { position: absolute; top: -5px; width: 12px; height: 18px; background: #22c55e; border: 2px solid #fff; border-radius: 4px; transform: translateX(-50%); transition: left 0.1s linear; }
     .next-stop { font-size: 11px; color: #e2e8f0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
     .toast {
-      position: fixed;
-      top: 76px;
-      left: 50%;
-      transform: translateX(-50%);
-      background: rgba(2, 132, 199, 0.94);
-      border: 1px solid #7dd3fc;
-      color: #fff;
-      padding: 7px 16px;
-      border-radius: 99px;
-      font-size: 13px;
-      font-weight: 700;
-      opacity: 0;
-      transition: opacity 0.2s;
-      pointer-events: none;
-      z-index: 40;
-      text-align: center;
+      position: fixed; top: 78px; left: 50%; transform: translateX(-50%);
+      background: rgba(2, 132, 199, 0.94); border: 1px solid #7dd3fc; color: #fff;
+      padding: 7px 16px; border-radius: 99px; font-size: 13px; font-weight: 700;
+      opacity: 0; transition: opacity 0.2s; pointer-events: none; z-index: 40; text-align: center;
     }
     .toast.show { opacity: 1; }
     .toast.fine { background: rgba(220, 38, 38, 0.95); border-color: #fca5a5; }
+    .toast.hitch { background: rgba(22, 163, 74, 0.95); border-color: #86efac; }
 
     .dashboard {
-      position: fixed;
-      bottom: 0; left: 0; right: 0;
+      position: fixed; bottom: 0; left: 0; right: 0;
       background: linear-gradient(180deg, rgba(15, 23, 42, 0.94), rgba(2, 6, 23, 0.99));
-      border-top: 2px solid #334155;
-      padding: 8px 12px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 8px;
-      z-index: 30;
+      border-top: 2px solid #334155; padding: 8px 12px;
+      display: flex; justify-content: space-between; align-items: center; gap: 8px; z-index: 30;
     }
     .grp { display: flex; align-items: center; gap: 6px; }
     .steering-wrap { width: 78px; height: 78px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
     .steering-wheel {
-      width: 74px; height: 74px;
-      border: 8px solid #1e293b;
+      width: 74px; height: 74px; border: 8px solid #1e293b;
       box-shadow: inset 0 0 0 2px #475569, 0 4px 12px rgba(0,0,0,0.6);
-      border-radius: 50%;
-      position: relative;
-      transition: transform 0.05s linear;
+      border-radius: 50%; position: relative; transition: transform 0.05s linear;
     }
     .steering-wheel::before { content: ""; position: absolute; top: 50%; left: 0; right: 0; height: 7px; background: #1e293b; transform: translateY(-50%); }
     .steering-wheel::after { content: ""; position: absolute; top: 50%; left: 50%; width: 16px; height: 16px; background: #38bdf8; border-radius: 50%; transform: translate(-50%, -50%); }
@@ -181,17 +110,17 @@
   <div class="hud-col">
     <div class="card">💰 <strong id="moneyVal">0 so'm</strong> | 👥 <strong id="paxVal">0/40</strong> | 🚫 Jarima: <strong id="fineVal" style="color:#f87171">0</strong></div>
     <div class="card">
-      <span id="zoneVal">Farg'ona</span> | Polosa: <strong id="laneVal">3</strong> | Limit: <strong id="limitVal">60</strong> km/h | 🚦 <strong id="lightStatus">---</strong>
+      Hudud: <strong id="zoneVal">Farg'ona</strong> | Polosa: <strong id="laneVal">3</strong> | Limit: <strong id="limitVal">60</strong> | 🚦 <strong id="lightStatus">---</strong>
     </div>
   </div>
 
   <div class="minimap">
-    <div class="map-title"><span>Farg'ona → Tamojni</span><span id="distKmVal">0.0 / 25.0 km</span></div>
+    <div class="map-title"><span id="dirLabel">Farg'ona → Tamojni</span><span id="distKmVal">0.0 / 25.0 km</span></div>
     <div class="map-track" id="mapTrack">
       <div class="map-progress" id="mapProg"></div>
       <div class="map-bus" id="mapBus"></div>
     </div>
-    <div class="next-stop" id="nextStopVal">Keyingi bekat: Farg'ona Markaz</div>
+    <div class="next-stop" id="nextStopVal">Keyingi bekat: Farg'ona #1</div>
   </div>
 </div>
 
@@ -229,6 +158,7 @@
         <button class="btn" id="btnWiper" title="K">🧹</button>
         <button class="btn" id="btnHorn" title="H">📢</button>
         <button class="btn" id="btnWeather" title="Tun/Yomg'ir">🌦️</button>
+        <button class="btn" id="btnRoundtrip" title="Borish-Qaytish (50 km)">🔁</button>
       </div>
     </div>
   </div>
@@ -250,18 +180,52 @@ function resize() {
 window.addEventListener("resize", resize);
 resize();
 
-const TOTAL_METERS = 25000;
-const STOPS = [
-  { name: "Farg'ona Markaz", pos: 150, lanes: 3, limit: 60, waiting: 6, drop: 0, visited: false },
-  { name: "Mindonobod", pos: 3800, lanes: 3, limit: 60, waiting: 5, drop: 2, visited: false },
-  { name: "O'rikzor", pos: 6800, lanes: 2, limit: 60, waiting: 4, drop: 1, visited: false },
-  { name: "Shohmardonobod", pos: 9800, lanes: 2, limit: 60, waiting: 6, drop: 2, visited: false },
-  { name: "No'kat", pos: 13200, lanes: 2, limit: 60, waiting: 5, drop: 3, visited: false },
-  { name: "Yangichek", pos: 16500, lanes: 2, limit: 60, waiting: 7, drop: 2, visited: false },
-  { name: "Uzumzor", pos: 19600, lanes: 3, limit: 60, waiting: 4, drop: 3, visited: false },
-  { name: "Vodil", pos: 22400, lanes: 3, limit: 50, waiting: 6, drop: 5, visited: false },
-  { name: "Tamojni (Chegara)", pos: 24900, lanes: 2, limit: 40, waiting: 0, drop: 99, visited: false }
+const LEG_METERS = 25000;
+
+// 9 ta HUDUD (bekat emas, joylar nomi)
+const REGIONS = [
+  { name: "Farg'ona", pos: 0, lanes: 3, limit: 60 },
+  { name: "Mindonobod", pos: 3800, lanes: 3, limit: 60 },
+  { name: "O'rikzor", pos: 6800, lanes: 2, limit: 60 },
+  { name: "Shohmardonobod", pos: 9800, lanes: 2, limit: 60 },
+  { name: "No'kat", pos: 13200, lanes: 2, limit: 60 },
+  { name: "Yangichek", pos: 16500, lanes: 2, limit: 60 },
+  { name: "Uzumzor", pos: 19600, lanes: 3, limit: 60 },
+  { name: "Vodil", pos: 22400, lanes: 3, limit: 50 },
+  { name: "Tamojni", pos: 25000, lanes: 2, limit: 40 }
 ];
+
+// Har bir ikki hudud orasida 10 tadan BEKAT (jami 80 ta bekat)
+const STOPS = [];
+for (let i = 0; i < REGIONS.length - 1; i++) {
+  const start = REGIONS[i].pos;
+  const end = REGIONS[i + 1].pos;
+  const step = (end - start) / 10;
+  for (let j = 1; j <= 10; j++) {
+    const pos = Math.round(start + step * (j - 0.5));
+    const h = Math.abs(Math.sin(pos * 19.31) * 43758.5) % 1;
+    STOPS.push({
+      name: `${REGIONS[i].name} bekat #${j}`,
+      pos,
+      waiting: 2 + Math.floor(h * 5),
+      drop: Math.floor(h * 3),
+      visited: false
+    });
+  }
+}
+
+// Bekatsiz yo'lovchilar (qo'l ko'tarib to'xtatadigan odamlar)
+const HITCHHIKERS = [];
+for (let pos = 180; pos < LEG_METERS - 150; pos += 420) {
+  const h = Math.abs(Math.sin(pos * 7.77) * 12345.6) % 1;
+  if (h > 0.35) {
+    HITCHHIKERS.push({
+      pos: pos + Math.round(h * 180),
+      count: 1 + (Math.floor(h * 10) % 2),
+      picked: false
+    });
+  }
+}
 
 const RADARS = [
   { pos: 2500, limit: 60, triggered: false },
@@ -271,7 +235,6 @@ const RADARS = [
   { pos: 23800, limit: 50, triggered: false }
 ];
 
-// Svetoforlar (har bir chorrahada)
 const TRAFFIC_LIGHTS = [
   { pos: 650, cycle: 16, fined: false },
   { pos: 4300, cycle: 18, fined: false },
@@ -283,19 +246,16 @@ const TRAFFIC_LIGHTS = [
   { pos: 23100, cycle: 16, fined: false }
 ];
 
-// Qishloq uylari, magazin va do'konlar (deterministik generatsiya)
 const SHOP_LABELS = ["Oziq-ovqat", "Choyxona", "Avto ehtiyot", "Do'kon", "Market", "Nonvoyxona"];
 const BUILDINGS = [];
-for (let pos = 120; pos < TOTAL_METERS; pos += 55) {
+for (let pos = 120; pos < LEG_METERS; pos += 55) {
   const hash = Math.abs(Math.sin(pos * 12.9898) * 43758.5453) % 1;
-  const isShop = hash > 0.72; // ~28% magazin/do'kon, qolgani uy/hovli
+  const isShop = hash > 0.72;
   const side = (Math.floor(pos / 55) % 2 === 0) ? -1 : 1;
   const roofColors = ["#991b1b", "#1e3a8a", "#78350f", "#374151", "#065f46"];
   const wallColors = ["#f1f5f9", "#fde68a", "#fed7aa", "#e2e8f0", "#dbeafe"];
   BUILDINGS.push({
-    pos,
-    side,
-    isShop,
+    pos, side, isShop,
     label: isShop ? SHOP_LABELS[Math.floor(hash * 100) % SHOP_LABELS.length] : "Hovli",
     wallColor: wallColors[Math.floor(hash * 31) % wallColors.length],
     roofColor: roofColors[Math.floor(hash * 17) % roofColors.length],
@@ -304,25 +264,27 @@ for (let pos = 120; pos < TOTAL_METERS; pos += 55) {
   });
 }
 
-// Mini-xaritaga bekat va svetofor belgilari
+// Mini-xaritaga 9 ta hudud va svetoforlar
 const mapTrack = document.getElementById("mapTrack");
-STOPS.forEach(s => {
+REGIONS.forEach(r => {
   const dot = document.createElement("div");
   dot.className = "map-dot";
-  dot.style.left = (s.pos / TOTAL_METERS * 100) + "%";
-  dot.title = s.name;
+  dot.style.left = (r.pos / LEG_METERS * 100) + "%";
+  dot.title = r.name;
   mapTrack.appendChild(dot);
 });
 TRAFFIC_LIGHTS.forEach(tl => {
   const ld = document.createElement("div");
   ld.className = "map-light";
-  ld.style.left = (tl.pos / TOTAL_METERS * 100) + "%";
-  ld.title = "Svetofor";
+  ld.style.left = (tl.pos / LEG_METERS * 100) + "%";
   mapTrack.appendChild(ld);
 });
 
 const state = {
-  speed: 0, rpm: 650, fuel: 100, distance: 0,
+  speed: 0, rpm: 650, fuel: 100,
+  totalDistance: 0,
+  roundtripMode: false,
+  returning: false,
   laneX: 0.3, steer: 0, gear: "D",
   handbrake: true, doorsOpen: false, lightsOn: false,
   wipersOn: false, wiperPhase: 0, sigL: false, sigR: false,
@@ -336,6 +298,19 @@ const state = {
   ],
   rainDrops: Array.from({ length: 90 }, () => ({ x: Math.random(), y: Math.random(), s: 0.8 + Math.random() * 1.4 }))
 };
+
+function getRoutePos() {
+  if (!state.returning) return state.totalDistance;
+  return Math.max(0, LEG_METERS - (state.totalDistance - LEG_METERS));
+}
+
+function getCurrentRegion(pos) {
+  let cur = REGIONS[0];
+  for (const r of REGIONS) {
+    if (pos >= r.pos) cur = r;
+  }
+  return cur;
+}
 
 function getLightColor(tl) {
   const t = state.time % tl.cycle;
@@ -356,9 +331,9 @@ function playBeep(freq, dur, type = "sine", vol = 0.08) {
 
 const toastEl = document.getElementById("toast");
 let toastT;
-function showToast(msg, isFine = false) {
+function showToast(msg, mode = "") {
   toastEl.textContent = msg;
-  toastEl.className = "toast show" + (isFine ? " fine" : "");
+  toastEl.className = "toast show" + (mode ? " " + mode : "");
   clearTimeout(toastT);
   toastT = setTimeout(() => toastEl.classList.remove("show"), 2600);
 }
@@ -388,11 +363,11 @@ function toggleHandbrake() {
 document.getElementById("btnHandbrake").onclick = toggleHandbrake;
 
 function toggleDoors() {
-  if (Math.abs(state.speed) > 3) { showToast("Avval to'xtang!", true); return; }
+  if (Math.abs(state.speed) > 3) { showToast("Eshikni ochish uchun avval to'xtang!", "fine"); return; }
   state.doorsOpen = !state.doorsOpen;
   document.getElementById("btnDoor").classList.toggle("active", state.doorsOpen);
   playBeep(170, 0.28, "sine", 0.12);
-  if (state.doorsOpen) checkStopBoarding();
+  if (state.doorsOpen) checkBoarding();
 }
 document.getElementById("btnDoor").onclick = toggleDoors;
 
@@ -403,8 +378,12 @@ document.getElementById("btnSigR").onclick = () => { state.sigR = !state.sigR; i
 document.getElementById("btnHorn").onclick = () => playBeep(300, 0.32, "sawtooth", 0.08);
 document.getElementById("btnWeather").onclick = () => {
   state.weatherMode = (state.weatherMode + 1) % 3;
-  const names = ["☀️ Kunduz", "🌙 Tun", "🌧️ Yomg'ir (Tun)"];
-  showToast("Ob-havo: " + names[state.weatherMode]);
+  showToast("Ob-havo: " + ["☀️ Kunduz", "🌙 Tun", "🌧️ Yomg'ir (Tun)"][state.weatherMode]);
+};
+document.getElementById("btnRoundtrip").onclick = () => {
+  state.roundtripMode = !state.roundtripMode;
+  document.getElementById("btnRoundtrip").classList.toggle("active", state.roundtripMode);
+  showToast(state.roundtripMode ? "Rejim: Borish-Qaytish (50 km)" : "Rejim: Bir tomonlama (25 km)");
 };
 function updateSigUI() {
   document.getElementById("btnSigL").classList.toggle("active", state.sigL);
@@ -427,17 +406,11 @@ window.addEventListener("keydown", e => {
 });
 window.addEventListener("keyup", e => { state.keys[e.key.toLowerCase()] = false; });
 
-function getCurrentZone() {
-  let current = STOPS[0];
-  for (const s of STOPS) {
-    if (state.distance >= s.pos - 200) current = s;
-  }
-  return current;
-}
-
-function checkStopBoarding() {
+function checkBoarding() {
+  const pos = getRoutePos();
+  // 1) Rasmiy bekatda yo'lovchi olish/tushirish
   for (const stop of STOPS) {
-    if (Math.abs(state.distance - stop.pos) <= 45 && !stop.visited) {
+    if (Math.abs(pos - stop.pos) <= 50 && !stop.visited) {
       stop.visited = true;
       const dropped = Math.min(state.passengers, stop.drop);
       state.passengers -= dropped;
@@ -446,7 +419,18 @@ function checkStopBoarding() {
       const earned = boarded * state.fare;
       state.money += earned;
       showToast(`${stop.name}: -${dropped} tushdi, +${boarded} chiqdi (+${earned.toLocaleString()} so'm)`);
-      if (stop.pos === 24900) showToast("🎉 Reys yakunlandi: Farg'ona – Vodil – Tamojni!");
+      return;
+    }
+  }
+  // 2) Bekatsiz qo'l ko'targan yo'lovchini olish
+  for (const hh of HITCHHIKERS) {
+    if (Math.abs(pos - hh.pos) <= 45 && !hh.picked) {
+      hh.picked = true;
+      const boarded = Math.min(40 - state.passengers, hh.count);
+      state.passengers += boarded;
+      const earned = boarded * state.fare;
+      state.money += earned;
+      showToast(`✋ Yo'l chetidan +${boarded} yo'lovchi chiqdi (+${earned.toLocaleString()} so'm)`, "hitch");
       return;
     }
   }
@@ -476,52 +460,60 @@ function update(dt) {
     if (Math.abs(state.speed) < 0.2) state.speed = 0;
   } else {
     if (gas && state.fuel > 0) {
-      if (state.gear === "D") state.speed = Math.min(95, state.speed + dt * 20);
-      if (state.gear === "R") state.speed = Math.max(-25, state.speed - dt * 12);
-      state.fuel = Math.max(0, state.fuel - dt * 0.04);
+      if (state.gear === "D") state.speed = Math.min(95, state.speed + dt * 16);
+      if (state.gear === "R") state.speed = Math.max(-25, state.speed - dt * 11);
+      state.fuel = Math.max(0, state.fuel - dt * 0.015);
     } else if (brake) {
-      if (state.speed > 0) state.speed = Math.max(0, state.speed - dt * 36);
-      if (state.speed < 0) state.speed = Math.min(0, state.speed + dt * 30);
+      if (state.speed > 0) state.speed = Math.max(0, state.speed - dt * 32);
+      if (state.speed < 0) state.speed = Math.min(0, state.speed + dt * 28);
     } else {
-      state.speed *= Math.max(0, 1 - dt * 0.65);
+      state.speed *= Math.max(0, 1 - dt * 0.6);
     }
   }
 
-  state.distance = Math.max(0, Math.min(TOTAL_METERS, state.distance + (state.speed / 3.6) * dt * 2.5));
+  const maxTotal = state.roundtripMode ? LEG_METERS * 2 : LEG_METERS;
+  state.totalDistance = Math.max(0, Math.min(maxTotal, state.totalDistance + (state.speed / 3.6) * dt));
+
+  if (state.roundtripMode && !state.returning && state.totalDistance >= LEG_METERS) {
+    state.returning = true;
+    STOPS.forEach(s => s.visited = false);
+    HITCHHIKERS.forEach(h => h.picked = false);
+    RADARS.forEach(r => r.triggered = false);
+    TRAFFIC_LIGHTS.forEach(t => t.fined = false);
+    showToast("🔁 Tamojni! Qaytish yo'nalishi: Tamojni → Farg'ona");
+  }
+
+  const pos = getRoutePos();
   state.laneX = Math.max(-0.92, Math.min(0.92, state.laneX + state.steer * (state.speed / 50) * dt * 1.5));
 
-  // Radar tekshiruvi
   for (const r of RADARS) {
-    if (!r.triggered && Math.abs(state.distance - r.pos) < 35) {
+    if (!r.triggered && Math.abs(pos - r.pos) < 35) {
       r.triggered = true;
       if (state.speed > r.limit + 5) {
         state.fines += 1;
         state.money = Math.max(0, state.money - 15000);
         playBeep(620, 0.25, "square", 0.1);
-        showToast(`📸 RADAR! Limit ${r.limit} km/h (-15,000 so'm)`, true);
+        showToast(`📸 RADAR! Limit ${r.limit} km/h (-15,000 so'm)`, "fine");
       }
     }
   }
 
-  // Svetofor qoidabuzarligi tekshiruvi
   let nearLightText = "---";
   for (const tl of TRAFFIC_LIGHTS) {
-    const rel = tl.pos - state.distance;
+    const rel = tl.pos - pos;
     const col = getLightColor(tl);
-    if (rel > -10 && rel < 120) {
-      nearLightText = col === "RED" ? "QIZIL" : (col === "YELLOW" ? "SARIQ" : "YASHIL");
-    }
+    if (rel > -10 && rel < 120) nearLightText = col === "RED" ? "QIZIL" : (col === "YELLOW" ? "SARIQ" : "YASHIL");
     if (!tl.fined && rel < -2 && rel > -28 && col === "RED" && state.speed > 5) {
       tl.fined = true;
       state.fines += 1;
       state.money = Math.max(0, state.money - 25000);
       playBeep(520, 0.3, "square", 0.12);
-      showToast("🚦 QIZIL SVETOFOR! Jarima -25,000 so'm", true);
+      showToast("🚦 QIZIL SVETOFOR! Jarima -25,000 so'm", "fine");
     }
   }
 
   for (const c of state.aiCars) {
-    c.dist += ((c.lane < 0 ? -c.speed : c.speed) - state.speed) / 3.6 * dt * 2.5;
+    c.dist += ((c.lane < 0 ? -c.speed : c.speed) - state.speed) / 3.6 * dt;
     if (c.dist < -60) c.dist = 360 + Math.random() * 140;
     if (c.dist > 520) c.dist = 100 + Math.random() * 100;
   }
@@ -530,22 +522,26 @@ function update(dt) {
   state.rpm += ((650 + Math.abs(state.speed) * 24 + (gas ? 400 : 0)) - state.rpm) * Math.min(1, dt * 6);
   state.blinkTimer += dt;
 
-  const zone = getCurrentZone();
-  const nextStop = STOPS.find(s => s.pos > state.distance - 20) || STOPS[STOPS.length - 1];
+  const region = getCurrentRegion(pos);
+  const nextStop = state.returning
+    ? ([...STOPS].reverse().find(s => s.pos < pos - 15) || STOPS[0])
+    : (STOPS.find(s => s.pos > pos + 15) || STOPS[STOPS.length - 1]);
+
   document.getElementById("speedVal").textContent = Math.round(Math.abs(state.speed));
   document.getElementById("rpmVal").textContent = Math.round(state.rpm);
   document.getElementById("fuelVal").textContent = Math.round(state.fuel) + "%";
   document.getElementById("moneyVal").textContent = state.money.toLocaleString() + " so'm";
   document.getElementById("paxVal").textContent = state.passengers + "/40";
   document.getElementById("fineVal").textContent = state.fines;
-  document.getElementById("zoneVal").textContent = zone.name;
-  document.getElementById("laneVal").textContent = zone.lanes;
-  document.getElementById("limitVal").textContent = zone.limit;
+  document.getElementById("zoneVal").textContent = region.name;
+  document.getElementById("laneVal").textContent = region.lanes;
+  document.getElementById("limitVal").textContent = region.limit;
   document.getElementById("lightStatus").textContent = nearLightText;
-  document.getElementById("distKmVal").textContent = `${(state.distance / 1000).toFixed(1)} / 25.0 km`;
-  document.getElementById("mapProg").style.width = (state.distance / TOTAL_METERS * 100) + "%";
-  document.getElementById("mapBus").style.left = (state.distance / TOTAL_METERS * 100) + "%";
-  document.getElementById("nextStopVal").textContent = `Keyingi: ${nextStop.name} (${Math.max(0, Math.round(nextStop.pos - state.distance))} m)`;
+  document.getElementById("dirLabel").textContent = state.returning ? "Tamojni → Farg'ona" : "Farg'ona → Tamojni";
+  document.getElementById("distKmVal").textContent = `${(state.totalDistance / 1000).toFixed(2)} / ${(maxTotal / 1000).toFixed(0)} km`;
+  document.getElementById("mapProg").style.width = (pos / LEG_METERS * 100) + "%";
+  document.getElementById("mapBus").style.left = (pos / LEG_METERS * 100) + "%";
+  document.getElementById("nextStopVal").textContent = `Keyingi: ${nextStop.name} (${Math.round(Math.abs(nextStop.pos - pos))} m)`;
   document.getElementById("wheelEl").style.transform = `rotate(${state.steer * 140}deg)`;
 }
 
@@ -554,12 +550,12 @@ function draw() {
   const horizonY = h * 0.41;
   const isNight = state.weatherMode >= 1;
   const isRain = state.weatherMode === 2;
+  const pos = getRoutePos();
 
   const sky = ctx.createLinearGradient(0, 0, 0, horizonY);
   sky.addColorStop(0, isNight ? "#020617" : "#0284c7");
   sky.addColorStop(1, isNight ? "#0f172a" : "#bae6fd");
-  ctx.fillStyle = sky;
-  ctx.fillRect(0, 0, w, horizonY);
+  ctx.fillStyle = sky; ctx.fillRect(0, 0, w, horizonY);
 
   ctx.fillStyle = isNight ? "#0f172a" : "#64748b";
   ctx.beginPath();
@@ -580,7 +576,7 @@ function draw() {
   ctx.lineTo(cx + roadBotW / 2, h); ctx.lineTo(cx - roadBotW / 2, h);
   ctx.closePath(); ctx.fill();
 
-  const offset = (state.distance * 0.28) % 1;
+  const offset = (pos * 0.15) % 1;
   ctx.strokeStyle = "#f8fafc";
   for (let i = 0; i < 12; i++) {
     const t1 = (i + offset) / 12, t2 = (i + offset + 0.45) / 12;
@@ -591,9 +587,8 @@ function draw() {
     ctx.beginPath(); ctx.moveTo(cx, y1); ctx.lineTo(cx, y2); ctx.stroke();
   }
 
-  // Qishloq uylari, magazin va do'konlar
   for (const b of BUILDINGS) {
-    const rel = b.pos - state.distance;
+    const rel = b.pos - pos;
     if (rel > 8 && rel < 260) {
       const p = 1 - rel / 260;
       const y = horizonY + Math.pow(p, 1.9) * (h - horizonY);
@@ -602,28 +597,20 @@ function draw() {
       const bh = (14 + p * 66) * b.heightScale;
       const bx = cx + b.side * (halfW + bw * 0.68);
 
-      // Devor
       ctx.fillStyle = isNight ? "#334155" : b.wallColor;
       ctx.fillRect(bx - bw / 2, y - bh, bw, bh);
-
-      // Tom
       ctx.fillStyle = b.roofColor;
       ctx.beginPath();
-      ctx.moveTo(bx - bw * 0.58, y - bh);
-      ctx.lineTo(bx, y - bh - bh * 0.34);
-      ctx.lineTo(bx + bw * 0.58, y - bh);
+      ctx.moveTo(bx - bw * 0.58, y - bh); ctx.lineTo(bx, y - bh - bh * 0.34); ctx.lineTo(bx + bw * 0.58, y - bh);
       ctx.closePath(); ctx.fill();
 
-      // Magazin peshtaxtasi va yozuvi
       if (b.isShop) {
         ctx.fillStyle = isNight ? "#fef08a" : "#0284c7";
         ctx.fillRect(bx - bw * 0.44, y - bh * 0.92, bw * 0.88, bh * 0.24);
         ctx.fillStyle = isNight ? "#0f172a" : "#fff";
         ctx.font = `bold ${Math.max(8, Math.round(7 + p * 8))}px sans-serif`;
-        ctx.textAlign = "center";
-        ctx.fillText(b.label, bx, y - bh * 0.75);
+        ctx.textAlign = "center"; ctx.fillText(b.label, bx, y - bh * 0.75);
       } else {
-        // Deraza/oyna
         ctx.fillStyle = isNight ? "#fde047" : "#1e293b";
         ctx.fillRect(bx - bw * 0.22, y - bh * 0.58, bw * 0.18, bh * 0.22);
         ctx.fillRect(bx + bw * 0.06, y - bh * 0.58, bw * 0.18, bh * 0.22);
@@ -632,10 +619,9 @@ function draw() {
     }
   }
 
-  // Chinorlar
-  const treeBase = Math.floor(state.distance / 35) * 35;
+  const treeBase = Math.floor(pos / 35) * 35;
   for (let d = treeBase; d < treeBase + 240; d += 35) {
-    const rel = d - state.distance;
+    const rel = d - pos;
     if (rel <= 6) continue;
     const p = 1 - rel / 240;
     const y = horizonY + Math.pow(p, 1.9) * (h - horizonY);
@@ -650,9 +636,32 @@ function draw() {
     }
   }
 
-  // Svetoforlar
+  // Qo'l ko'tarib turgan bekatsiz yo'lovchilar
+  for (const hh of HITCHHIKERS) {
+    if (hh.picked) continue;
+    const rel = hh.pos - pos;
+    if (rel > 2 && rel < 190) {
+      const p = 1 - rel / 190;
+      const y = horizonY + Math.pow(p, 1.9) * (h - horizonY);
+      const halfW = roadTopW / 2 + p * (roadBotW / 2 - roadTopW / 2);
+      const x = cx + halfW * 0.90;
+      const s = 6 + p * 28;
+      // Gavda
+      ctx.fillStyle = "#38bdf8";
+      ctx.fillRect(x - s * 0.25, y - s * 1.1, s * 0.5, s * 0.8);
+      // Bosh
+      ctx.fillStyle = "#fde68a";
+      ctx.beginPath(); ctx.arc(x, y - s * 1.35, s * 0.25, 0, Math.PI * 2); ctx.fill();
+      // Qo'l ko'targan ishora
+      ctx.strokeStyle = "#fde68a"; ctx.lineWidth = Math.max(2, s * 0.14);
+      ctx.beginPath(); ctx.moveTo(x - s * 0.2, y - s * 0.95); ctx.lineTo(x - s * 0.65, y - s * 1.65); ctx.stroke();
+      ctx.fillStyle = "#fff"; ctx.font = `bold ${Math.max(9, Math.round(9 + p * 7))}px sans-serif`;
+      ctx.fillText("✋", x - s * 0.4, y - s * 1.9);
+    }
+  }
+
   for (const tl of TRAFFIC_LIGHTS) {
-    const rel = tl.pos - state.distance;
+    const rel = tl.pos - pos;
     if (rel > 2 && rel < 220) {
       const p = 1 - rel / 220;
       const y = horizonY + Math.pow(p, 1.9) * (h - horizonY);
@@ -660,19 +669,13 @@ function draw() {
       const sx = cx + halfW * 0.92;
       const sh = 24 + p * 92;
       const col = getLightColor(tl);
-
-      ctx.fillStyle = "#1e293b";
-      ctx.fillRect(sx - 2 - p * 4, y - sh, 4 + p * 8, sh);
+      ctx.fillStyle = "#1e293b"; ctx.fillRect(sx - 2 - p * 4, y - sh, 4 + p * 8, sh);
       const boxW = 10 + p * 18, boxH = 26 + p * 46;
-      ctx.fillStyle = "#0f172a";
-      ctx.fillRect(sx - boxW / 2, y - sh - boxH * 0.7, boxW, boxH);
-
+      ctx.fillStyle = "#0f172a"; ctx.fillRect(sx - boxW / 2, y - sh - boxH * 0.7, boxW, boxH);
       const r = Math.max(2.5, (boxW * 0.28));
       const drawLamp = (idx, active, color) => {
         ctx.fillStyle = active ? color : "#334155";
-        ctx.beginPath();
-        ctx.arc(sx, y - sh - boxH * 0.7 + boxH * (0.2 + idx * 0.3), r, 0, Math.PI * 2);
-        ctx.fill();
+        ctx.beginPath(); ctx.arc(sx, y - sh - boxH * 0.7 + boxH * (0.2 + idx * 0.3), r, 0, Math.PI * 2); ctx.fill();
       };
       drawLamp(0, col === "RED", "#ef4444");
       drawLamp(1, col === "YELLOW", "#facc15");
@@ -680,7 +683,6 @@ function draw() {
     }
   }
 
-  // AI transport
   for (const c of state.aiCars) {
     if (c.dist > 5 && c.dist < 220) {
       const p = 1 - c.dist / 220;
@@ -688,16 +690,14 @@ function draw() {
       const halfW = roadTopW / 2 + p * (roadBotW / 2 - roadTopW / 2);
       const x = cx + c.lane * halfW;
       const cw = 12 + p * 68, ch = 8 + p * 38;
-      ctx.fillStyle = c.color;
-      ctx.fillRect(x - cw / 2, y - ch, cw, ch);
+      ctx.fillStyle = c.color; ctx.fillRect(x - cw / 2, y - ch, cw, ch);
       ctx.fillStyle = isNight ? "#fef08a" : "#e0f2fe";
       ctx.fillRect(x - cw * 0.36, y - ch * 0.78, cw * 0.72, ch * 0.32);
     }
   }
 
-  // Bekatlar
   for (const stop of STOPS) {
-    const rel = stop.pos - state.distance;
+    const rel = stop.pos - pos;
     if (rel > 0 && rel < 220) {
       const p = 1 - rel / 220;
       const y = horizonY + Math.pow(p, 1.9) * (h - horizonY);
@@ -708,7 +708,7 @@ function draw() {
       ctx.fillRect(x, y - sz, sz * 0.5, sz);
       ctx.fillStyle = "#fff";
       ctx.font = `bold ${Math.max(10, Math.round(10 + p * 10))}px sans-serif`;
-      ctx.fillText(stop.name, x - 30, y - sz - 8);
+      ctx.fillText(stop.name, x - 35, y - sz - 8);
     }
   }
 
@@ -720,8 +720,7 @@ function draw() {
   }
 
   if (isRain) {
-    ctx.strokeStyle = "rgba(186, 230, 253, 0.45)";
-    ctx.lineWidth = 1.5;
+    ctx.strokeStyle = "rgba(186, 230, 253, 0.45)"; ctx.lineWidth = 1.5;
     for (const d of state.rainDrops) {
       d.y = (d.y + 0.03 * d.s) % 1;
       const rx = d.x * w, ry = d.y * h;
@@ -733,10 +732,8 @@ function draw() {
     const ang = -0.2 + Math.abs(Math.sin(state.wiperPhase)) * 1.4;
     ctx.strokeStyle = "#0f172a"; ctx.lineWidth = 6;
     for (const wx of [w * 0.3, w * 0.7]) {
-      ctx.beginPath();
-      ctx.moveTo(wx, h - 82);
-      ctx.lineTo(wx + Math.cos(ang) * 190, h - 82 - Math.sin(ang) * 190);
-      ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(wx, h - 82);
+      ctx.lineTo(wx + Math.cos(ang) * 190, h - 82 - Math.sin(ang) * 190); ctx.stroke();
     }
   }
 
