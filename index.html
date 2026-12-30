@@ -66,8 +66,9 @@
     .brake { background: #991b1b; }
     .gas { background: #166534; }
     #errBox {
-      display: none; position: fixed; inset: 20px; z-index: 99; background: #450a0a;
-      border: 2px solid #f87171; color: #fecaca; padding: 20px; border-radius: 12px; font-size: 13px; white-space: pre-wrap;
+      display: none; position: fixed; top: 170px; left: 50%; transform: translateX(-50%);
+      z-index: 99; background: rgba(69, 10, 10, 0.95); border: 1px solid #f87171;
+      color: #fecaca; padding: 8px 14px; border-radius: 8px; font-size: 12px; max-width: 90vw;
     }
   </style>
 </head>
@@ -80,7 +81,9 @@
   <div style="display:flex; flex-direction:column; gap:6px;">
     <div class="panel">💰 <strong id="moneyVal">0 so'm</strong> | 👥 <strong id="paxVal">0/40</strong> | 🚫 Jarima: <strong id="fineVal" style="color:#f87171">0</strong></div>
     <div class="panel">Hudud: <strong id="regionVal">Farg'ona Vokzal</strong> | Polosa: <strong id="laneVal">3</strong> | Limit: <strong id="limitVal">60</strong> | 🚦 <strong id="lightVal">---</strong></div>
-    <div class="panel" id="nextStop">Keyingi: Farg'ona Vokzal #1 | <strong id="kmVal">0.00 / 25.0 km</strong></div>
+    <div class="panel" id="nextStop">
+      <span id="nextStopText">Keyingi: Farg'ona Vokzal #1</span> | <strong id="kmVal">0.00 / 25.0 km</strong>
+    </div>
   </div>
   <canvas id="miniMapCanvas" width="150" height="150"></canvas>
 </div>
@@ -96,7 +99,7 @@
         <button class="btn" id="bRight">D ▶</button>
       </div>
       <div style="display:flex; gap:4px;">
-        <button class="btn" id="bCam">📷 Kabina</button>
+        <button class="btn active" id="bCam">📷 Tashqi</button>
         <button class="btn active" id="bLight">💡</button>
         <button class="btn active" id="bWeather">🌙</button>
       </div>
@@ -129,10 +132,22 @@
 <script src="https://unpkg.com/three@0.160.0/build/three.min.js"></script>
 <script>
 const errBox = document.getElementById("errBox");
+function setText(id, value) {
+  const el = document.getElementById(id);
+  if (el) el.textContent = value;
+}
+
 window.addEventListener("error", e => {
-  errBox.style.display = "block";
-  errBox.textContent = "Xato: " + (e.message || e.error);
+  if (errBox) {
+    errBox.style.display = "block";
+    errBox.textContent = "Xato: " + (e.message || e.error || "noma'lum");
+  }
 });
+
+if (typeof THREE === "undefined") {
+  setText("errBox", "Three.js yuklanmadi (internet yoki CDN tekshirilsin).");
+  errBox.style.display = "block";
+}
 
 const LEG = 25000;
 const WAYPOINTS = [
@@ -227,7 +242,6 @@ function makeAsphaltTexture() {
 const ground = new THREE.Mesh(new THREE.PlaneGeometry(3400, 6800), new THREE.MeshStandardMaterial({ color: 0x102216, roughness: 0.95 }));
 ground.rotation.x = -Math.PI / 2; ground.position.set(0, -1, -2400); scene.add(ground);
 
-// Fonar ustunlari
 const poleMat = new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.7, roughness: 0.3 });
 const lampMat = new THREE.MeshBasicMaterial({ color: 0xf8fafc });
 const decoColors = [0x38bdf8, 0xfacc15, 0x22c55e, 0xf472b6];
@@ -249,7 +263,6 @@ for (let i = 0; i < 100; i++) {
   }
 }
 
-// Svetofor, radar, YPX
 const lightMeshes = TRAFFIC_LIGHTS.map(tl => {
   const t = tl.pos / LEG, p = roadCurve.getPointAt(t), tan = roadCurve.getTangentAt(t).normalize();
   const right = new THREE.Vector3().crossVectors(tan, new THREE.Vector3(0, 1, 0)).normalize();
@@ -303,7 +316,6 @@ function createCar(type, colorHex) {
   return { group: g, wheels };
 }
 
-// Avtobus
 const busGroup = new THREE.Group();
 const busExterior = new THREE.Group();
 const shell = new THREE.Mesh(new THREE.BoxGeometry(2.62, 2.75, 10.2), new THREE.MeshStandardMaterial({ color: 0xf1f5f9, metalness: 0.4, roughness: 0.3 })); shell.position.y = 1.85;
@@ -337,8 +349,10 @@ const aiCars = [
   { type: "sedan", color: 0x0284c7, lane: 3.2, dir: 1, baseSpeed: 18, dist: 620 }
 ].map(cfg => { const m = createCar(cfg.type, cfg.color); scene.add(m.group); return { ...m, ...cfg, curSpeed: cfg.baseSpeed }; });
 
-const mmCtx = document.getElementById("miniMapCanvas").getContext("2d");
+const mmCanvas = document.getElementById("miniMapCanvas");
+const mmCtx = mmCanvas ? mmCanvas.getContext("2d") : null;
 function drawMiniMap(currentT) {
+  if (!mmCtx) return;
   const w = 150, h = 150; mmCtx.clearRect(0, 0, w, h);
   const toX = x => w / 2 + (x / 520) * (w * 0.85), toY = z => 16 + ((-z) / 4800) * (h - 32);
   mmCtx.strokeStyle = "#38bdf8"; mmCtx.lineWidth = 4; mmCtx.beginPath();
@@ -350,11 +364,13 @@ function drawMiniMap(currentT) {
 
 const toastEl = document.getElementById("toast"); let tOut;
 function showToast(msg, fine = false) {
+  if (!toastEl) return;
   toastEl.textContent = msg; toastEl.className = "toast show" + (fine ? " fine" : "");
   clearTimeout(tOut); tOut = setTimeout(() => toastEl.classList.remove("show"), 2000);
 }
 const bindHold = (id, prop) => {
   const el = document.getElementById(id);
+  if (!el) return;
   const on = e => { e.preventDefault(); state[prop] = true; };
   const off = () => { state[prop] = false; };
   el.addEventListener("mousedown", on); el.addEventListener("touchstart", on, { passive: false });
@@ -362,21 +378,21 @@ const bindHold = (id, prop) => {
 };
 bindHold("bGas", "mGas"); bindHold("bBrake", "mBrake"); bindHold("bLeft", "mLeft"); bindHold("bRight", "mRight");
 
-function setGear(g) { state.gear = g; ["D","N","R"].forEach(k => document.getElementById("g"+k).classList.toggle("active", k === g)); }
-document.getElementById("gD").onclick = () => setGear("D");
-document.getElementById("gN").onclick = () => setGear("N");
-document.getElementById("gR").onclick = () => setGear("R");
-document.getElementById("bP").onclick = () => { state.handbrake = !state.handbrake; document.getElementById("bP").classList.toggle("active", state.handbrake); };
-document.getElementById("bCam").onclick = () => { state.exteriorCam = !state.exteriorCam; document.getElementById("bCam").textContent = state.exteriorCam ? "📷 Tashqi" : "📷 Kabina"; };
-document.getElementById("bLight").onclick = () => { state.lights = !state.lights; document.getElementById("bLight").classList.toggle("active", state.lights); const i = state.lights ? 12 : 0; headL.intensity = i; headR.intensity = i; };
-document.getElementById("bWeather").onclick = () => {
-  state.night = !state.night; document.getElementById("bWeather").classList.toggle("active", state.night);
+function setGear(g) { state.gear = g; ["D","N","R"].forEach(k => document.getElementById("g"+k)?.classList.toggle("active", k === g)); }
+document.getElementById("gD")?.addEventListener("click", () => setGear("D"));
+document.getElementById("gN")?.addEventListener("click", () => setGear("N"));
+document.getElementById("gR")?.addEventListener("click", () => setGear("R"));
+document.getElementById("bP")?.addEventListener("click", () => { state.handbrake = !state.handbrake; document.getElementById("bP")?.classList.toggle("active", state.handbrake); });
+document.getElementById("bCam")?.addEventListener("click", () => { state.exteriorCam = !state.exteriorCam; setText("bCam", state.exteriorCam ? "📷 Tashqi" : "📷 Kabina"); });
+document.getElementById("bLight")?.addEventListener("click", () => { state.lights = !state.lights; document.getElementById("bLight")?.classList.toggle("active", state.lights); const i = state.lights ? 12 : 0; headL.intensity = i; headR.intensity = i; });
+document.getElementById("bWeather")?.addEventListener("click", () => {
+  state.night = !state.night; document.getElementById("bWeather")?.classList.toggle("active", state.night);
   const bg = state.night ? 0x050811 : 0x7dd3fc;
   scene.background = new THREE.Color(bg); scene.fog = new THREE.FogExp2(bg, state.night ? 0.0045 : 0.002);
-};
-document.getElementById("bDoor").onclick = () => {
+});
+document.getElementById("bDoor")?.addEventListener("click", () => {
   if (Math.abs(state.speed) > 3) { showToast("Avval to'xtang!", true); return; }
-  state.doorOpen = !state.doorOpen; document.getElementById("bDoor").classList.toggle("active", state.doorOpen);
+  state.doorOpen = !state.doorOpen; document.getElementById("bDoor")?.classList.toggle("active", state.doorOpen);
   if (!state.doorOpen) return;
   for (const s of STOPS) {
     if (Math.abs(state.distance - s.pos) <= 55 && !s.visited) {
@@ -385,16 +401,16 @@ document.getElementById("bDoor").onclick = () => {
       showToast(`${s.name}: +${b} yo'lovchi`); return;
     }
   }
-};
-document.getElementById("bHorn").onclick = () => showToast("📢 Bip-bip!");
+});
+document.getElementById("bHorn")?.addEventListener("click", () => showToast("📢 Bip-bip!"));
 
 window.addEventListener("keydown", e => {
   const k = e.key.toLowerCase(); state.keys[k] = true;
-  if (k === " ") { e.preventDefault(); document.getElementById("bP").click(); }
-  if (k === "c") document.getElementById("bCam").click();
-  if (k === "l") document.getElementById("bLight").click();
-  if (k === "n") document.getElementById("bWeather").click();
-  if (k === "o") document.getElementById("bDoor").click();
+  if (k === " ") { e.preventDefault(); document.getElementById("bP")?.click(); }
+  if (k === "c") document.getElementById("bCam")?.click();
+  if (k === "l") document.getElementById("bLight")?.click();
+  if (k === "n") document.getElementById("bWeather")?.click();
+  if (k === "o") document.getElementById("bDoor")?.click();
 });
 window.addEventListener("keyup", e => { state.keys[e.key.toLowerCase()] = false; });
 window.addEventListener("resize", () => { camera.aspect = window.innerWidth / window.innerHeight; camera.updateProjectionMatrix(); renderer.setSize(window.innerWidth, window.innerHeight); });
@@ -450,7 +466,6 @@ function animate(now) {
     state.speed *= Math.max(0, 1 - dt * 0.6);
   }
 
-  // Faqat juda yaqin bo'lsa sekinlatadi (muzlatib qo'ymaydi)
   for (const c of aiCars) {
     const dz = c.dist - state.distance;
     if (dz > 0 && dz < 7.5 && Math.abs(c.lane - state.laneOffset) < 2.1 && state.speed > 5) {
@@ -515,18 +530,20 @@ function animate(now) {
   const next = STOPS.find(s => s.pos > state.distance + 10) || STOPS[STOPS.length - 1];
   state.rpm += ((650 + Math.abs(state.speed) * 24 + (gas ? 360 : 0)) - state.rpm) * Math.min(1, dt * 6);
 
-  document.getElementById("spdVal").textContent = Math.round(Math.abs(state.speed));
-  document.getElementById("rpmVal").textContent = Math.round(state.rpm);
-  document.getElementById("moneyVal").textContent = state.money.toLocaleString() + " so'm";
-  document.getElementById("paxVal").textContent = state.pax + "/40";
-  document.getElementById("fineVal").textContent = state.fines;
-  document.getElementById("regionVal").textContent = reg.name;
-  document.getElementById("laneVal").textContent = reg.lanes;
-  document.getElementById("limitVal").textContent = reg.limit;
-  document.getElementById("lightVal").textContent = nearLightText;
-  document.getElementById("kmVal").textContent = `${(state.distance / 1000).toFixed(2)} / 25.0 km`;
-  document.getElementById("nextStop").textContent = `Keyingi: ${next.name} (${Math.round(next.pos - state.distance)} m)`;
-  document.getElementById("wheel").style.transform = `rotate(${state.steer * 135}deg)`;
+  setText("spdVal", Math.round(Math.abs(state.speed)));
+  setText("rpmVal", Math.round(state.rpm));
+  setText("moneyVal", state.money.toLocaleString() + " so'm");
+  setText("paxVal", state.pax + "/40");
+  setText("fineVal", state.fines);
+  setText("regionVal", reg.name);
+  setText("laneVal", reg.lanes);
+  setText("limitVal", reg.limit);
+  setText("lightVal", nearLightText);
+  setText("kmVal", `${(state.distance / 1000).toFixed(2)} / 25.0 km`);
+  setText("nextStopText", `Keyingi: ${next.name} (${Math.round(next.pos - state.distance)} m)`);
+
+  const wheelEl = document.getElementById("wheel");
+  if (wheelEl) wheelEl.style.transform = `rotate(${state.steer * 135}deg)`;
 
   drawMiniMap(t);
   renderer.render(scene, camera);
