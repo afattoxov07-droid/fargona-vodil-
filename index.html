@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Farg'ona – Vodil 3D Bus Simulator</title>
+  <title>Farg'ona – Vodil 3D Bus Simulator (Haqiqiy Mashinalar)</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; }
     body { overflow: hidden; background: #090d16; font-family: system-ui, -apple-system, sans-serif; color: #fff; }
@@ -174,10 +174,11 @@ const camera = new THREE.PerspectiveCamera(65, window.innerWidth / window.innerH
 
 const hemiLight = new THREE.HemisphereLight(0xffffff, 0x3f6212, 0.9);
 scene.add(hemiLight);
-const sun = new THREE.DirectionalLight(0xfff5e0, 1.2);
+const sun = new THREE.DirectionalLight(0xfff5e0, 1.25);
 sun.position.set(40, 80, 30);
 scene.add(sun);
 
+// Asfalt teksturasi
 function makeRoadTexture() {
   const cv = document.createElement("canvas");
   cv.width = 512; cv.height = 512;
@@ -215,13 +216,140 @@ ground.rotation.x = -Math.PI / 2;
 ground.position.set(0, -0.05, -1900);
 scene.add(ground);
 
+// === UMUMIY G'ILDIRAK YARATUVCHI ===
+const tireMat = new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.9 });
+const rimMat = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, metalness: 0.7, roughness: 0.25 });
+const glassMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.85, roughness: 0.15, opacity: 0.88, transparent: true });
+const headLampMat = new THREE.MeshBasicMaterial({ color: 0xfef08a });
+const tailLampMat = new THREE.MeshBasicMaterial({ color: 0xef4444 });
+
+function createWheel(radius = 0.34, width = 0.24) {
+  const g = new THREE.Group();
+  const tire = new THREE.Mesh(new THREE.CylinderGeometry(radius, radius, width, 16), tireMat);
+  tire.rotation.z = Math.PI / 2;
+  const rim = new THREE.Mesh(new THREE.CylinderGeometry(radius * 0.6, radius * 0.6, width + 0.02, 12), rimMat);
+  rim.rotation.z = Math.PI / 2;
+  g.add(tire, rim);
+  return g;
+}
+
+// === HAQIQIY 3D AVTOMOSHINA MODELLARI ===
+function createRealisticCar(type, colorHex) {
+  const car = new THREE.Group();
+  const bodyMat = new THREE.MeshStandardMaterial({ color: colorHex, metalness: 0.45, roughness: 0.3 });
+  const wheels = [];
+
+  if (type === "sedan") {
+    // Pastki kuzov
+    const base = new THREE.Mesh(new THREE.BoxGeometry(1.9, 0.58, 4.4), bodyMat);
+    base.position.set(0, 0.62, 0);
+    car.add(base);
+    // Yuqori kabina
+    const cabin = new THREE.Mesh(new THREE.BoxGeometry(1.66, 0.55, 2.2), bodyMat);
+    cabin.position.set(0, 1.15, -0.1);
+    car.add(cabin);
+    // Oynalar
+    const windF = new THREE.Mesh(new THREE.BoxGeometry(1.52, 0.46, 0.08), glassMat);
+    windF.position.set(0, 1.13, -1.2);
+    const windR = new THREE.Mesh(new THREE.BoxGeometry(1.52, 0.46, 0.08), glassMat);
+    windR.position.set(0, 1.13, 1.0);
+    const sideG = new THREE.Mesh(new THREE.BoxGeometry(1.7, 0.38, 1.85), glassMat);
+    sideG.position.set(0, 1.14, -0.1);
+    car.add(windF, windR, sideG);
+    // Chiroqlar
+    for (const sx of [-0.65, 0.65]) {
+      const hl = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.16, 0.08), headLampMat);
+      hl.position.set(sx, 0.68, -2.21);
+      const tl = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.16, 0.08), tailLampMat);
+      tl.position.set(sx, 0.68, 2.21);
+      car.add(hl, tl);
+    }
+    // G'ildiraklar
+    for (const [wx, wz] of [[-0.92, -1.3], [0.92, -1.3], [-0.92, 1.3], [0.92, 1.3]]) {
+      const w = createWheel(0.33, 0.22);
+      w.position.set(wx, 0.33, wz);
+      car.add(w); wheels.push(w);
+    }
+  } else if (type === "damas") {
+    // Mikroavtobus / Damas
+    const body = new THREE.Mesh(new THREE.BoxGeometry(1.65, 1.5, 3.6), bodyMat);
+    body.position.set(0, 1.05, 0);
+    car.add(body);
+    const sideGlass = new THREE.Mesh(new THREE.BoxGeometry(1.7, 0.52, 2.9), glassMat);
+    sideGlass.position.set(0, 1.38, 0);
+    const frontGlass = new THREE.Mesh(new THREE.BoxGeometry(1.48, 0.56, 0.08), glassMat);
+    frontGlass.position.set(0, 1.36, -1.81);
+    car.add(sideGlass, frontGlass);
+    for (const sx of [-0.55, 0.55]) {
+      const hl = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.18, 0.08), headLampMat);
+      hl.position.set(sx, 0.65, -1.81);
+      const tl = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.24, 0.08), tailLampMat);
+      tl.position.set(sx, 0.72, 1.81);
+      car.add(hl, tl);
+    }
+    for (const [wx, wz] of [[-0.8, -1.15], [0.8, -1.15], [-0.8, 1.15], [0.8, 1.15]]) {
+      const w = createWheel(0.28, 0.2);
+      w.position.set(wx, 0.28, wz);
+      car.add(w); wheels.push(w);
+    }
+  } else {
+    // Yuk mashina (ISUZU / Labo uslubida)
+    const cab = new THREE.Mesh(new THREE.BoxGeometry(2.1, 1.65, 1.9), bodyMat);
+    cab.position.set(0, 1.25, -1.5);
+    const cargo = new THREE.Mesh(new THREE.BoxGeometry(2.2, 1.95, 3.6), new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.7 }));
+    cargo.position.set(0, 1.45, 1.35);
+    const cabGlass = new THREE.Mesh(new THREE.BoxGeometry(1.9, 0.65, 0.08), glassMat);
+    cabGlass.position.set(0, 1.55, -2.46);
+    car.add(cab, cargo, cabGlass);
+    for (const sx of [-0.72, 0.72]) {
+      const hl = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.2, 0.08), headLampMat);
+      hl.position.set(sx, 0.8, -2.46);
+      const tl = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.18, 0.08), tailLampMat);
+      tl.position.set(sx, 0.65, 3.16);
+      car.add(hl, tl);
+    }
+    for (const [wx, wz] of [[-1.02, -1.5], [1.02, -1.5], [-1.02, 1.8], [1.02, 1.8]]) {
+      const w = createWheel(0.42, 0.28);
+      w.position.set(wx, 0.42, wz);
+      car.add(w); wheels.push(w);
+    }
+  }
+
+  return { group: car, wheels };
+}
+
+// === HAQIQIY 3D AVTOBUS (O'yinchining avtobusi) ===
 const busGroup = new THREE.Group();
-const busBody = new THREE.Mesh(
-  new THREE.BoxGeometry(2.6, 2.8, 10),
-  new THREE.MeshStandardMaterial({ color: 0xf8fafc, metalness: 0.25, roughness: 0.45 })
-);
-busBody.position.set(0, 1.8, 0);
-busGroup.add(busBody);
+const busExterior = new THREE.Group();
+const busMainMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, metalness: 0.3, roughness: 0.35 });
+const busStripeMat = new THREE.MeshStandardMaterial({ color: 0x0284c7, metalness: 0.2, roughness: 0.4 });
+
+const busShell = new THREE.Mesh(new THREE.BoxGeometry(2.6, 2.75, 10.2), busMainMat);
+busShell.position.set(0, 1.85, 0);
+const busStripe = new THREE.Mesh(new THREE.BoxGeometry(2.64, 0.45, 10.24), busStripeMat);
+busStripe.position.set(0, 1.15, 0);
+const busSideGlass = new THREE.Mesh(new THREE.BoxGeometry(2.66, 0.95, 8.8), glassMat);
+busSideGlass.position.set(0, 2.25, -0.1);
+const busWindshield = new THREE.Mesh(new THREE.BoxGeometry(2.38, 1.45, 0.1), glassMat);
+busWindshield.position.set(0, 2.15, -5.12);
+busExterior.add(busShell, busStripe, busSideGlass, busWindshield);
+
+for (const sx of [-0.95, 0.95]) {
+  const hl = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.22, 0.08), headLampMat);
+  hl.position.set(sx, 0.95, -5.12);
+  const tl = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.28, 0.08), tailLampMat);
+  tl.position.set(sx, 1.05, 5.12);
+  busExterior.add(hl, tl);
+}
+
+const busWheels = [];
+for (const [wx, wz] of [[-1.25, -3.1], [1.25, -3.1], [-1.25, 3.0], [1.25, 3.0]]) {
+  const w = createWheel(0.5, 0.34);
+  w.position.set(wx, 0.5, wz);
+  busExterior.add(w);
+  busWheels.push(w);
+}
+busGroup.add(busExterior);
 
 const headLightL = new THREE.SpotLight(0xfff5cc, 0, 65, Math.PI / 5, 0.5);
 headLightL.position.set(-0.9, 1.2, -5.1);
@@ -242,6 +370,7 @@ wheelMesh.rotation.x = -0.35;
 busGroup.add(wheelMesh);
 scene.add(busGroup);
 
+// Daraxt, uy, do'konlar
 const props = [];
 const trunkGeo = new THREE.CylinderGeometry(0.18, 0.25, 3, 6);
 const trunkMat = new THREE.MeshStandardMaterial({ color: 0x5c3a21 });
@@ -271,17 +400,26 @@ for (let i = 0; i < 65; i++) {
   props.push(g);
 }
 
+// AI HAQIQIY AVTOMOSHINALAR
 const aiCars = [];
-const carColors = [0xef4444, 0x3b82f6, 0xeab308, 0xf8fafc];
-for (let i = 0; i < 5; i++) {
-  const lane = i % 2 === 0 ? -2.8 : 2.8;
-  const cm = new THREE.Mesh(
-    new THREE.BoxGeometry(1.9, 1.2, 4.2),
-    new THREE.MeshStandardMaterial({ color: carColors[i % carColors.length], metalness: 0.4, roughness: 0.3 })
-  );
-  cm.position.set(lane, 0.7, -45 - i * 55);
-  scene.add(cm);
-  aiCars.push({ mesh: cm, lane, speed: lane < 0 ? -13 : 11 });
+const carConfigs = [
+  { type: "sedan", color: 0xf8fafc }, // Oq Cobalt/Gentra
+  { type: "damas", color: 0xf1f5f9 }, // Oq Damas
+  { type: "sedan", color: 0x1e293b }, // Qora Sedan
+  { type: "truck", color: 0x0284c7 }, // Ko'k Yuk mashina
+  { type: "sedan", color: 0xdc2626 }, // Qizil Sedan
+  { type: "damas", color: 0xeab308 }  // Sariq Mikroavtobus
+];
+
+for (let i = 0; i < carConfigs.length; i++) {
+  const cfg = carConfigs[i];
+  const model = createRealisticCar(cfg.type, cfg.color);
+  const lane = i % 2 === 0 ? -2.9 : 2.9;
+  model.group.position.set(lane, 0, -45 - i * 48);
+  // Qarshi yo'nalishdagi mashinani 180° aylantirish
+  if (lane < 0) model.group.rotation.y = Math.PI;
+  scene.add(model.group);
+  aiCars.push({ group: model.group, wheels: model.wheels, lane, speed: lane < 0 ? -13 : 11 });
 }
 
 const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
@@ -313,14 +451,8 @@ const bindHold = (id, prop) => {
 bindHold("bGas", "mGas"); bindHold("bBrake", "mBrake");
 bindHold("bLeft", "mLeft"); bindHold("bRight", "mRight");
 
-function setGear(g) {
-  state.gear = g;
-  ["D","N","R"].forEach(k => document.getElementById("g"+k).classList.toggle("active", k === g));
-}
-function toggleHandbrake() {
-  state.handbrake = !state.handbrake;
-  document.getElementById("bP").classList.toggle("active", state.handbrake);
-}
+function setGear(g) { state.gear = g; ["D","N","R"].forEach(k => document.getElementById("g"+k).classList.toggle("active", k === g)); }
+function toggleHandbrake() { state.handbrake = !state.handbrake; document.getElementById("bP").classList.toggle("active", state.handbrake); }
 function toggleCamera() {
   state.exteriorCam = !state.exteriorCam;
   document.getElementById("bCam").textContent = state.exteriorCam ? "📷 Tashqi" : "📷 Kabina";
@@ -340,7 +472,7 @@ function toggleWeather() {
   scene.background = new THREE.Color(bg);
   scene.fog = new THREE.Fog(bg, 35, 210);
   hemiLight.intensity = state.night ? 0.25 : 0.9;
-  sun.intensity = state.night ? 0.15 : 1.2;
+  sun.intensity = state.night ? 0.15 : 1.25;
   if (state.night && !state.lights) toggleLights();
 }
 function toggleDoor() {
@@ -433,8 +565,9 @@ function animate(now) {
 
   busGroup.position.set(state.x, 0, -state.distance);
   busGroup.rotation.y = -state.steer * 0.04;
-  busBody.visible = state.exteriorCam;
+  busExterior.visible = state.exteriorCam;
   wheelMesh.rotation.z = -state.steer * 2.2;
+  busWheels.forEach(w => { w.rotation.x -= (state.speed / 3.6) * dt * 1.8; });
 
   for (let i = 0; i < props.length; i++) {
     const baseZ = -i * 22;
@@ -443,9 +576,10 @@ function animate(now) {
   }
 
   for (const c of aiCars) {
-    c.mesh.position.z -= (c.speed - state.speed / 3.6) * dt;
-    if (c.mesh.position.z > -state.distance + 20) c.mesh.position.z = -state.distance - 180;
-    if (c.mesh.position.z < -state.distance - 230) c.mesh.position.z = -state.distance + 10;
+    c.group.position.z -= (c.speed - state.speed / 3.6) * dt;
+    c.wheels.forEach(w => { w.rotation.x -= Math.abs(c.speed) * dt * 1.6; });
+    if (c.group.position.z > -state.distance + 20) c.group.position.z = -state.distance - 200;
+    if (c.group.position.z < -state.distance - 250) c.group.position.z = -state.distance + 10;
   }
 
   if (state.exteriorCam) {
